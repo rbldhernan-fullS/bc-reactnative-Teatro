@@ -3,7 +3,8 @@ import React, { useEffect } from 'react';
 // ===== SEMANA 01 · FIN =====
 
 // ===== SEMANA 12 · INICIO =====
-import { flushPendingNotificationNavigation } from './navigationRef';
+import { flushPendingNotificationNavigation, navigationRef } from './navigationRef';
+import { consumePendingAuthRedirectState } from './linking';
 // ===== SEMANA 12 · FIN =====
 // ===== SEMANA 08 · INICIO =====
 import { useAuthStore } from '../stores/authStore';
@@ -27,6 +28,12 @@ export function RootNavigator(): React.JSX.Element {
   // ===== SEMANA 12 · INICIO =====
   useEffect(() => {
     if (isAuthenticated) {
+      const pendingState = consumePendingAuthRedirectState();
+
+      if (pendingState && navigationRef.isReady()) {
+        navigationRef.resetRoot(pendingState);
+      }
+
       flushPendingNotificationNavigation();
     }
   }, [isAuthenticated]);

@@ -1,7 +1,24 @@
 // ===== SEMANA 12 · INICIO =====
-import type { LinkingOptions } from '@react-navigation/native';
+import { getStateFromPath, type LinkingOptions } from '@react-navigation/native';
 
+import { useAuthStore } from '../stores/authStore';
 import type { RootTabParamList } from './types';
+
+let pendingAuthRedirectPath: string | null = null;
+
+function shouldPreserveWebPath(pathname: string): boolean {
+  return pathname.length > 1 && pathname !== '/login' && pathname !== '/register';
+}
+
+export function consumePendingAuthRedirectState(): ReturnType<typeof getStateFromPath> | null {
+  if (!pendingAuthRedirectPath) {
+    return null;
+  }
+
+  const targetPath = pendingAuthRedirectPath;
+  pendingAuthRedirectPath = null;
+  return getStateFromPath(targetPath, linking.config);
+}
 
 /**
  * Enlaces profundos de la app.
@@ -31,6 +48,20 @@ function getPrefixes(): string[] {
 
 export const linking: LinkingOptions<RootTabParamList> = {
   prefixes: getPrefixes(),
+  getInitialURL(): string | null {
+    if (typeof window === 'undefined' || !window.location) {
+      return null;
+    }
+
+    const { pathname, search, href } = window.location;
+
+    if (!useAuthStore.getState().isAuthenticated && shouldPreserveWebPath(pathname)) {
+      pendingAuthRedirectPath = `${pathname}${search}`;
+      return null;
+    }
+
+    return href;
+  },
   config: {
     screens: {
       Home: {
