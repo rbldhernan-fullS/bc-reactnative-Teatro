@@ -14,6 +14,8 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { blurOnWebNavigation } from './src/navigation/useWebFocusFix';
 import { RootNavigator } from './src/navigation/RootNavigator';
+// ===== SEMANA 05 · INICIO ====
+import { linking } from './src/navigation/linking';
 // ===== SEMANA 03 · FIN =====
 
 // ===== SEMANA 05 · INICIO =====
@@ -33,7 +35,7 @@ export default function App(): React.JSX.Element {
   return (
     <QueryClientProvider client={queryClient}>
       <SafeAreaProvider>
-        <NavigationContainer onStateChange={blurOnWebNavigation}>
+        <NavigationContainer onStateChange={blurOnWebNavigation} linking={linking}>
           <RootNavigator />
         </NavigationContainer>
         <StatusBar style="light" />
