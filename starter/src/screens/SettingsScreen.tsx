@@ -1,7 +1,7 @@
 import { notify } from '../platform/notify';
 // ===== SEMANA 01 · INICIO =====
 import React, { useCallback, useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 // ===== SEMANA 01 · FIN =====
 // ===== SEMANA 03 · INICIO =====
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -224,6 +224,9 @@ export function SettingsScreen(): React.JSX.Element {
     };
   }, []);
 
+  const isWeb = Platform.OS === 'web';
+  const storageName = isWeb ? 'localStorage' : 'SecureStore';
+
   const handleSaveSensitive = useCallback(async (): Promise<void> => {
     setIsBusy(true);
 
@@ -232,16 +235,34 @@ export function SettingsScreen(): React.JSX.Element {
       await SecureStore.setItemAsync(SENSITIVE_KEY, accessCode);
 
       const storedCode = await SecureStore.getItemAsync(SENSITIVE_KEY);
-      setIsSaved(storedCode !== null);
-      setMaskedValue(storedCode ? maskSecret(storedCode) : null);
+      if (storedCode !== accessCode) {
+        setIsSaved(storedCode !== null);
+        setMaskedValue(storedCode ? maskSecret(storedCode) : null);
+        notify(
+          'No se pudo guardar',
+          `El código no quedó confirmado en ${storageName}. Revisa permisos o espacio disponible.`,
+        );
+        return;
+      }
 
-      notify('Código guardado', 'El código de taquilla quedó guardado en este dispositivo.');
+      setIsSaved(true);
+      setMaskedValue(maskSecret(storedCode));
+
+      notify(
+        'Código guardado',
+        isWeb
+          ? 'El código de demostración se guardó en localStorage del navegador.'
+          : 'El código de taquilla quedó cifrado en SecureStore.',
+      );
     } catch {
-      notify('No se pudo guardar', 'SecureStore no está disponible en este dispositivo.');
+      notify(
+        'No se pudo guardar',
+        `No fue posible escribir en ${storageName} (almacenamiento bloqueado o cuota agotada).`,
+      );
     } finally {
       setIsBusy(false);
     }
-  }, []);
+  }, [isWeb, storageName]);
 
   const handleReadSensitive = useCallback(async (): Promise<void> => {
     setIsBusy(true);
@@ -262,26 +283,41 @@ export function SettingsScreen(): React.JSX.Element {
         'Genera y guarda un código de taquilla para verlo enmascarado.',
       );
     } catch {
-      notify('No se pudo leer', 'SecureStore no está disponible en este dispositivo.');
+      notify(
+        'No se pudo leer',
+        `No fue posible acceder a ${storageName} en este navegador o dispositivo.`,
+      );
     } finally {
       setIsBusy(false);
     }
-  }, []);
+  }, [storageName]);
 
   const handleDeleteSensitive = useCallback(async (): Promise<void> => {
     setIsBusy(true);
 
     try {
       await SecureStore.deleteItemAsync(SENSITIVE_KEY);
+      const remaining = await SecureStore.getItemAsync(SENSITIVE_KEY);
+
+      if (remaining !== null) {
+        setIsSaved(true);
+        setMaskedValue(maskSecret(remaining));
+        notify('No se pudo eliminar', `El código sigue presente en ${storageName}.`);
+        return;
+      }
+
       setIsSaved(false);
       setMaskedValue(null);
-      notify('Código eliminado', 'El código fue borrado de SecureStore.');
+      notify('Código eliminado', `El código fue borrado de ${storageName}.`);
     } catch {
-      notify('No se pudo eliminar', 'SecureStore no está disponible en este dispositivo.');
+      notify(
+        'No se pudo eliminar',
+        `No fue posible borrar el código de ${storageName} en este navegador o dispositivo.`,
+      );
     } finally {
       setIsBusy(false);
     }
-  }, []);
+  }, [storageName]);
 
   const handleResetPreferences = useCallback((): void => {
     resetPreferences();
@@ -353,10 +389,13 @@ export function SettingsScreen(): React.JSX.Element {
           <Text style={styles.resetButtonText}>Restablecer preferencias</Text>
         </Pressable>
 
-        <Text style={styles.sectionTitle}>Seguridad (SecureStore)</Text>
+        <Text style={styles.sectionTitle}>
+          {isWeb ? 'Almacenamiento de demostración (localStorage)' : 'Seguridad (SecureStore)'}
+        </Text>
         <Text style={styles.sectionHint}>
-          El código de acceso de taquilla se cifra en Keychain (iOS) o Keystore (Android). Nunca se
-          guarda en MMKV ni en AsyncStorage.
+          {isWeb
+            ? 'El código de demostración se guarda en localStorage del navegador sin cifrado.'
+            : 'El código de taquilla se cifra con Keychain (iOS) o Keystore (Android).'}
         </Text>
 
         <View style={styles.secureCard}>
@@ -427,8 +466,9 @@ export function SettingsScreen(): React.JSX.Element {
             mostrarla sin red.
           </Text>
           <Text style={styles.infoLine}>
-            <Text style={styles.infoStrong}>SecureStore</Text> · código sensible de taquilla cifrado
-            por el sistema.
+            {isWeb
+              ? 'localStorage · código de demostración del navegador.'
+              : 'SecureStore · código de taquilla cifrado por el sistema.'}
           </Text>
         </View>
 

@@ -1,3 +1,4 @@
+import { selectConfirmedSeats, useSeatBookingStore } from '../stores/seatBookingStore';
 import { SeatMapSurface } from '../components/SeatMapSurface';
 import { notify } from '../platform/notify';
 // ===== SEMANA 01 · INICIO =====
@@ -64,12 +65,32 @@ export function SeatMapScreen(): React.JSX.Element {
 
   const [webZoom, setWebZoom] = useState(1);
   const [webResetKey, setWebResetKey] = useState(0);
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [selection, setSelectedIds] = useState<string[]>([]);
   const [viewport, setViewport] = useState({ width: 0, height: 0 });
+
+  const confirmedIds = useSeatBookingStore(selectConfirmedSeats(id));
+  const confirmSeats = useSeatBookingStore((state) => state.confirmSeats);
+  const confirmedIdSet = useMemo(() => new Set(confirmedIds), [confirmedIds]);
 
   const hall = item?.hall ?? 'Sala Principal';
   const layout = HALL_LAYOUT[hall];
-  const seats = useMemo(() => (item ? buildSeatMap(item) : []), [item]);
+  const seats = useMemo(() => {
+    if (!item) {
+      return [];
+    }
+
+    return buildSeatMap(item).map((seat) =>
+      confirmedIdSet.has(seat.id) ? { ...seat, status: 'occupied' as const } : seat,
+    );
+  }, [confirmedIdSet, item]);
+  const availableIds = useMemo(
+    () => new Set(seats.filter((seat) => seat.status === 'available').map((seat) => seat.id)),
+    [seats],
+  );
+  const selectedIds = useMemo(
+    () => selection.filter((id) => availableIds.has(id)),
+    [selection, availableIds],
+  );
   const selectedIdSet = useMemo(() => new Set(selectedIds), [selectedIds]);
 
   const rows = useMemo(() => {
@@ -214,13 +235,14 @@ export function SeatMapScreen(): React.JSX.Element {
         return;
       }
 
-      setSelectedIds((current) =>
-        current.includes(seat.id)
-          ? current.filter((selectedId) => selectedId !== seat.id)
-          : [...current, seat.id],
-      );
+      setSelectedIds((current) => {
+        const available = current.filter((id) => availableIds.has(id));
+        return available.includes(seat.id)
+          ? available.filter((id) => id !== seat.id)
+          : [...available, seat.id];
+      });
     },
-    [selectedIdSet, selectedIds.length],
+    [availableIds, selectedIdSet, selectedIds.length],
   );
 
   const handleConfirm = useCallback((): void => {
@@ -229,17 +251,15 @@ export function SeatMapScreen(): React.JSX.Element {
     }
 
     const total = selectedIds.length * item.price;
+    const seatLabel = selectedIds.length === 1 ? 'butaca' : 'butacas';
 
+    confirmSeats(item.id, selectedIds);
     notify(
-      'Reserva confirmada',
-      `${selectedIds.length} ${
-        selectedIds.length === 1 ? 'butaca' : 'butacas'
-      } para "${item.name}"\n${item.hall} · ${item.date} · ${item.time}\nTotal: $${total.toLocaleString(
-        'es-CO',
-      )} COP`,
+      'Simulación de reserva confirmada',
+      `${selectedIds.length} ${seatLabel} (${selectedIds.join(', ')}) para "${item.name}"\n${item.hall} · ${item.date} · ${item.time}\nTotal estimado: $${total.toLocaleString('es-CO')} COP\n\nSimulación local de reserva: no se realiza ningún cobro ni se registra en servidor.`,
     );
     setSelectedIds([]);
-  }, [item, selectedIds]);
+  }, [confirmSeats, item, selectedIds]);
 
   if (isLoading) {
     return (
@@ -292,7 +312,7 @@ export function SeatMapScreen(): React.JSX.Element {
           {item.hall} · {item.date} · {item.time}
         </Text>
         <Text style={styles.availability}>
-          {item.availableSeats} de {capacity} butacas disponibles
+          {availableIds.size} de {capacity} butacas disponibles (simulación local)
         </Text>
       </View>
 
@@ -413,10 +433,10 @@ export function SeatMapScreen(): React.JSX.Element {
         </View>
 
         <AnimatedButton
-          label="Confirmar"
+          label="Simular reserva"
           onPress={handleConfirm}
           disabled={selectedIds.length === 0}
-          accessibilityLabel="Confirmar la reserva de butacas"
+          accessibilityLabel="Confirmar simulación de reserva de butacas"
         />
       </View>
     </View>
