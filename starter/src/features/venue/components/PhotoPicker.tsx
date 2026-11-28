@@ -90,6 +90,14 @@ export function PhotoPicker({
       });
 
       if (!parsedAsset.success) {
+        if (
+          asset.uri.startsWith('blob:') &&
+          typeof URL !== 'undefined' &&
+          typeof URL.revokeObjectURL === 'function'
+        ) {
+          URL.revokeObjectURL(asset.uri);
+        }
+
         notify(
           'Afiche no válido',
           parsedAsset.error.issues[0]?.message ??
