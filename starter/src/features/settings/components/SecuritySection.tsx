@@ -168,7 +168,7 @@ export function SecuritySection(): React.JSX.Element {
       </Text>
       <Text style={styles.sectionHint}>
         {isWeb
-          ? 'En web este código de demostración se guarda en localStorage del navegador (sin cifrado de hardware). En iOS/Android usa Keychain o Keystore.'
+          ? 'En web este código de demostración se guarda en localStorage del navegador sin cifrado. En iOS/Android usa Keychain o Keystore.'
           : 'El código de acceso de taquilla se cifra en Keychain (iOS) o Keystore (Android). Nunca se guarda en MMKV ni en AsyncStorage.'}
       </Text>
 

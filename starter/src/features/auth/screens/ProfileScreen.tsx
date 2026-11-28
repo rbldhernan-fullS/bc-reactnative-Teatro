@@ -11,7 +11,7 @@ import { Ionicons } from '@expo/vector-icons';
 // ===== SEMANA 08 · INICIO =====
 import { selectSavedCount, useSavedStore } from '../../../stores/savedStore';
 import { useAuthStore } from '../../../stores/authStore';
-import { confirm } from '../../../platform/notify';
+import { confirm, notifyError } from '../../../platform/notify';
 import { COLORS, SIZES } from '../../../theme';
 import { profileStyles } from '../styles';
 import type { ProfileScreenNavigationProp } from '../../../navigation/types';
@@ -50,7 +50,14 @@ export function ProfileScreen(): React.JSX.Element {
       });
 
       if (accepted) {
-        await logout();
+        try {
+          await logout();
+        } catch {
+          notifyError(
+            'No se pudo cerrar la sesión',
+            'El navegador no permitió borrar las credenciales. Recupera el acceso al almacenamiento e inténtalo de nuevo.',
+          );
+        }
       }
     })();
   }, [logout]);

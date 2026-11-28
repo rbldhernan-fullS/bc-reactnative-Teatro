@@ -43,7 +43,7 @@ export function SeatMapScreen(): React.JSX.Element {
   const { id } = route.params;
   const { data: item, isLoading, isError, error, refetch } = usePlayById(id);
 
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [selection, setSelectedIds] = useState<string[]>([]);
   const dragEndedAt = useRef(0);
   const confirmedIds = useSeatBookingStore(selectConfirmedSeats(id));
   const confirmSeats = useSeatBookingStore((state) => state.confirmSeats);
@@ -60,6 +60,14 @@ export function SeatMapScreen(): React.JSX.Element {
       confirmedIdSet.has(seat.id) ? { ...seat, status: 'occupied' as const } : seat,
     );
   }, [confirmedIdSet, item]);
+  const availableIds = useMemo(
+    () => new Set(seats.filter((seat) => seat.status === 'available').map((seat) => seat.id)),
+    [seats],
+  );
+  const selectedIds = useMemo(
+    () => selection.filter((id) => availableIds.has(id)),
+    [selection, availableIds],
+  );
   const selectedIdSet = useMemo(() => new Set(selectedIds), [selectedIds]);
 
   const rows = useMemo(() => {
@@ -105,13 +113,14 @@ export function SeatMapScreen(): React.JSX.Element {
         return;
       }
 
-      setSelectedIds((current) =>
-        current.includes(seat.id)
-          ? current.filter((selectedId) => selectedId !== seat.id)
-          : [...current, seat.id],
-      );
+      setSelectedIds((current) => {
+        const available = current.filter((id) => availableIds.has(id));
+        return available.includes(seat.id)
+          ? available.filter((id) => id !== seat.id)
+          : [...available, seat.id];
+      });
     },
-    [confirmedIdSet, selectedIdSet, selectedIds.length],
+    [availableIds, confirmedIdSet, selectedIdSet, selectedIds.length],
   );
 
   const handleConfirm = useCallback((): void => {
@@ -154,7 +163,7 @@ export function SeatMapScreen(): React.JSX.Element {
   // ===== SEMANA 10 · INICIO =====
   const total = selectedIds.length * item.price;
   const capacity = getHallCapacity(item.hall);
-  const simulatedAvailableSeats = Math.max(0, item.availableSeats - confirmedIds.length);
+  const simulatedAvailableSeats = availableIds.size;
   const aisleNumber = Math.ceil(layout.seatsPerRow / 2) + 1;
 
   return (

@@ -21,6 +21,7 @@ import {
   setTokenRefreshListener,
 } from '../services/authApi';
 import { clearTokens, getAccessToken, getRefreshToken, saveTokens } from '../services/tokenService';
+import { useSeatBookingStore } from './seatBookingStore';
 import { selectSavedAccount } from './savedStore';
 import { logger } from '../utils/logger';
 import type { AuthUser, LoginCredentials, RegisterData } from '../types';
@@ -132,9 +133,13 @@ export const useAuthStore = create<AuthState>()(
         set({ isLoading: true });
 
         try {
-          await clearTokens();
+          await clearTokens(Boolean(message));
         } catch (error) {
-          // El cierre de sesión debe completarse aunque falle el almacenamiento.
+          if (version !== getSessionVersion()) return;
+          if (!message) {
+            set({ isLoading: false });
+            throw error;
+          }
           logger.debug('No se pudieron borrar los tokens al cerrar sesión', error);
         }
 
@@ -231,7 +236,10 @@ export const useAuthStore = create<AuthState>()(
 useAuthStore.subscribe((state, previous) => {
   const owner = state.isAuthenticated ? (state.user?.id ?? null) : null;
   const previousOwner = previous.isAuthenticated ? (previous.user?.id ?? null) : null;
-  if (owner !== previousOwner) selectSavedAccount(owner);
+  if (owner !== previousOwner) {
+    selectSavedAccount(owner);
+    useSeatBookingStore.getState().clearBookings();
+  }
 });
 
 setTokenRefreshListener((tokens) => {

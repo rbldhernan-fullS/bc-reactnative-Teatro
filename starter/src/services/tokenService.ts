@@ -21,52 +21,63 @@ function writeInOrder(operation: () => Promise<void>): Promise<void> {
   return result;
 }
 
+// undefined permite leer una sesión anterior del dispositivo. null bloquea
+// credenciales obsoletas después de cerrar la sesión en este proceso.
+let memoryTokens: AuthTokens | null | undefined;
+
+async function finishStorageOperations(operations: Promise<void>[]): Promise<void> {
+  const results = await Promise.allSettled(operations);
+  for (const result of results) {
+    if (result.status === 'rejected') throw result.reason;
+  }
+}
+
+async function deleteStoredTokens(): Promise<void> {
+  await finishStorageOperations([
+    SecureStore.deleteItemAsync(TOKEN_KEYS.ACCESS),
+    SecureStore.deleteItemAsync(TOKEN_KEYS.REFRESH),
+  ]);
+}
+
 export function saveTokens(tokens: AuthTokens): Promise<void> {
   return writeInOrder(async () => {
+    memoryTokens = tokens;
     try {
-      await Promise.all([
+      await finishStorageOperations([
         SecureStore.setItemAsync(TOKEN_KEYS.ACCESS, tokens.accessToken),
         SecureStore.setItemAsync(TOKEN_KEYS.REFRESH, tokens.refreshToken),
       ]);
     } catch (error) {
-      // Si el almacenamiento está bloqueado o lleno, la sesión continúa en memoria.
-      logger.debug('No se pudieron persistir los tokens; la sesión continúa en memoria', error);
+      logger.debug('Los tokens de esta sesión se mantienen en memoria', error);
+      // Una escritura parcial puede mezclar las credenciales de dos cuentas.
+      try {
+        await deleteStoredTokens();
+      } catch (cleanupError) {
+        logger.debug('No se pudo retirar la copia anterior de los tokens', cleanupError);
+      }
     }
   });
 }
 
 export async function getAccessToken(): Promise<string | null> {
   await pendingWrite;
-
-  try {
-    return await SecureStore.getItemAsync(TOKEN_KEYS.ACCESS);
-  } catch (error) {
-    logger.debug('No se pudo leer el access token', error);
-    return null;
-  }
+  return memoryTokens === undefined
+    ? SecureStore.getItemAsync(TOKEN_KEYS.ACCESS)
+    : (memoryTokens?.accessToken ?? null);
 }
 
 export async function getRefreshToken(): Promise<string | null> {
   await pendingWrite;
-
-  try {
-    return await SecureStore.getItemAsync(TOKEN_KEYS.REFRESH);
-  } catch (error) {
-    logger.debug('No se pudo leer el refresh token', error);
-    return null;
-  }
+  return memoryTokens === undefined
+    ? SecureStore.getItemAsync(TOKEN_KEYS.REFRESH)
+    : (memoryTokens?.refreshToken ?? null);
 }
 
-export function clearTokens(): Promise<void> {
+export function clearTokens(force = false): Promise<void> {
   return writeInOrder(async () => {
-    try {
-      await Promise.all([
-        SecureStore.deleteItemAsync(TOKEN_KEYS.ACCESS),
-        SecureStore.deleteItemAsync(TOKEN_KEYS.REFRESH),
-      ]);
-    } catch (error) {
-      logger.debug('No se pudieron borrar los tokens almacenados', error);
-    }
+    if (force) memoryTokens = null;
+    await deleteStoredTokens();
+    memoryTokens = null;
   });
 }
 // ===== SEMANA 08 · FIN =====

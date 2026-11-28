@@ -4,6 +4,7 @@ import { create } from 'zustand';
 interface SeatBookingStore {
   confirmedByPlay: Record<string, string[]>;
   confirmSeats: (playId: string, seatIds: string[]) => void;
+  clearBookings: () => void;
   clearPlayBookings: (playId: string) => void;
 }
 
@@ -33,6 +34,8 @@ export const useSeatBookingStore = create<SeatBookingStore>()((set) => ({
       };
     });
   },
+
+  clearBookings: () => set({ confirmedByPlay: {} }),
 
   clearPlayBookings: (playId) => {
     set((state) => {

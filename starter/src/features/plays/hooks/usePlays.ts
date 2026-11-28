@@ -18,6 +18,7 @@ import type { CreatePlayPayload, Item, PlaysWithSource, UpdatePlayPayload } from
 import { isNotFoundError } from '../../../services/http';
 // ===== SEMANA 05 · FIN =====
 // ===== SEMANA 12 · INICIO =====
+import { useSeatBookingStore } from '../../../stores/seatBookingStore';
 import { usePosterStore } from '../../../stores/posterStore';
 import { cancelStoredReminder } from '../../../services/showReminders';
 import { reconcileSavedCatalog, removeDeletedFavorite } from '../../../stores/savedStore';
@@ -120,7 +121,17 @@ export function useUpdatePlay() {
 
   return useMutation<Item, Error, UpdatePlayPayload>({
     mutationFn: updatePlay,
-    onSuccess: (_updated, variables) => {
+    onSuccess: (updated, variables) => {
+      const previous = queryClient.getQueryData<Item>([...PLAYS_QUERY_KEY, variables.id]);
+      if (
+        !previous ||
+        previous.hall !== updated.hall ||
+        previous.date !== updated.date ||
+        previous.time !== updated.time ||
+        previous.availableSeats !== updated.availableSeats
+      ) {
+        useSeatBookingStore.getState().clearPlayBookings(variables.id);
+      }
       queryClient.invalidateQueries({ queryKey: PLAYS_QUERY_KEY });
       queryClient.invalidateQueries({
         queryKey: [...PLAYS_QUERY_KEY, variables.id],
@@ -147,6 +158,7 @@ export function useDeletePlay() {
       );
       queryClient.removeQueries({ queryKey: detailKey, exact: true });
       usePosterStore.getState().removePoster(id);
+      useSeatBookingStore.getState().clearPlayBookings(id);
       removeDeletedFavorite(id);
 
       const [cacheClean, reminderCancelled] = await Promise.all([
