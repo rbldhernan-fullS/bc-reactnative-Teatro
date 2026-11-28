@@ -5,8 +5,10 @@ import { Platform } from 'react-native';
 export function getApiBaseUrl(): string {
   const configured = process.env.EXPO_PUBLIC_API_URL?.trim();
   const host =
-    Constants.expoConfig?.hostUri?.split(':')[0] ??
-    (Platform.OS === 'android' ? '10.0.2.2' : 'localhost');
+    Platform.OS === 'web'
+      ? '127.0.0.1'
+      : (Constants.expoConfig?.hostUri?.split(':')[0] ??
+        (Platform.OS === 'android' ? '10.0.2.2' : 'localhost'));
   if (!configured && !__DEV__) {
     throw new Error('Configura EXPO_PUBLIC_API_URL con la URL HTTPS de la cartelera.');
   }
