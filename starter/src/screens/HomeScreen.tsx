@@ -571,6 +571,11 @@ export function HomeScreen(): React.JSX.Element {
 
           <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
             <View style={styles.listWrapper}>
+              {data?.incomplete && (
+                <Text accessibilityLiveRegion="polite" style={styles.resultsCount}>
+                  Algunas obras tienen datos incompatibles y no se pueden mostrar.
+                </Text>
+              )}
               <FlatList
                 data={visibleItems}
                 keyExtractor={(item) => item.id}

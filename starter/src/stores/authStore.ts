@@ -1,10 +1,20 @@
 // ===== SEMANA 07 · INICIO =====
+import AsyncStorage from '@react-native-async-storage/async-storage';
 // ===== SEMANA 07 · FIN =====
 // ===== SEMANA 04 · INICIO =====
 import { create } from 'zustand';
 // ===== SEMANA 04 · FIN =====
 // ===== SEMANA 08 · INICIO =====
+import { createJSONStorage, persist } from 'zustand/middleware';
+import { z } from 'zod';
 
+import {
+  beginSessionChange,
+  getSessionVersion,
+  isUnauthorizedError,
+  refreshAuthTokens,
+  setTokenRefreshListener,
+} from '../services/authClient';
 import {
   extractAuthUser,
   getAuthErrorMessage,
@@ -12,12 +22,10 @@ import {
   login as loginRequest,
   register as registerRequest,
 } from '../services/authService';
-import {
-  refreshAuthTokens,
-  setAuthFailureListener,
-  setTokenRefreshListener,
-} from '../services/authClient';
-import { clearTokens, getAccessToken, saveTokens } from '../services/tokenService';
+import { clearTokens, getAccessToken, getRefreshToken, saveTokens } from '../services/tokenService';
+import { useSeatBookingStore } from './seatBookingStore';
+import { selectSavedAccount } from './savedStore';
+import { logger } from '../utils/logger';
 import type { AuthUser, LoginCredentials, RegisterData } from '../types';
 
 export interface AuthState {
@@ -31,13 +39,15 @@ export interface AuthState {
 
   isBootstrapping: boolean;
 
+  restoreError: string | null;
+
   error: string | null;
 
   login: (credentials: LoginCredentials) => Promise<void>;
 
   register: (data: RegisterData) => Promise<void>;
 
-  logout: () => Promise<void>;
+  logout: (message?: string) => Promise<void>;
 
   refreshTokens: () => Promise<void>;
 
@@ -46,128 +56,196 @@ export interface AuthState {
   clearError: () => void;
 }
 
-let activeBootstrap: Promise<void> | null = null;
+type PersistedAuthState = Pick<AuthState, 'user' | 'isAuthenticated'>;
 
-export const useAuthStore = create<AuthState>()((set, get) => ({
-  user: null,
-  accessToken: null,
-  isAuthenticated: false,
-  isLoading: false,
-  isBootstrapping: true,
-  error: null,
+const cachedProfile = z.object({
+  isAuthenticated: z.literal(true),
+  user: z.object({
+    id: z.number(),
+    username: z.string(),
+    email: z.string(),
+    firstName: z.string(),
+    lastName: z.string(),
+    image: z.string().optional(),
+  }),
+});
 
-  login: async (credentials: LoginCredentials): Promise<void> => {
-    set({ isLoading: true, error: null });
-
-    try {
-      const session = await loginRequest(credentials);
-
-      await saveTokens({
-        accessToken: session.accessToken,
-        refreshToken: session.refreshToken,
-      });
-
-      set({
-        user: extractAuthUser(session),
-        accessToken: session.accessToken,
-        isAuthenticated: true,
-        isLoading: false,
-        error: null,
-      });
-    } catch (error) {
-      set({
-        error: getAuthErrorMessage(error),
-        isLoading: false,
-      });
-
-      throw error;
-    }
-  },
-
-  register: async (data: RegisterData): Promise<void> => {
-    set({ isLoading: true, error: null });
-
-    try {
-      await registerRequest(data);
-      set({ isLoading: false });
-    } catch (error) {
-      set({
-        error: getAuthErrorMessage(error),
-        isLoading: false,
-      });
-
-      throw error;
-    }
-  },
-
-  logout: async (): Promise<void> => {
-    set({ isLoading: true });
-
-    try {
-      await clearTokens();
-    } catch {
-      // Se limpia el estado en memoria incluso si el dispositivo falla.
-    }
-
-    set({
+export const useAuthStore = create<AuthState>()(
+  persist(
+    (set, get) => ({
       user: null,
       accessToken: null,
       isAuthenticated: false,
       isLoading: false,
+      isBootstrapping: true,
+      restoreError: null,
       error: null,
-    });
-  },
 
-  refreshTokens: async (): Promise<void> => {
-    set({ error: null });
+      login: async (credentials: LoginCredentials): Promise<void> => {
+        const version = beginSessionChange();
+        set({ isLoading: true, error: null });
 
-    try {
-      const tokens = await refreshAuthTokens();
-      set({ accessToken: tokens.accessToken });
-    } catch (error) {
-      await get().logout();
-      set({ error: getAuthErrorMessage(error) });
-      throw error;
-    }
-  },
+        try {
+          const session = await loginRequest(credentials);
+          if (version !== getSessionVersion()) return;
 
-  bootstrap: () => {
-    if (activeBootstrap) return activeBootstrap;
-    if (!get().isBootstrapping) return Promise.resolve();
-    activeBootstrap = (async () => {
-      try {
-        const accessToken = await getAccessToken();
-        if (!accessToken) return;
-        set({ accessToken });
-        const user = await getProfile();
-        set({ user, isAuthenticated: true, error: null });
-      } catch {
-        await get().logout();
-        set({ error: 'No se pudo restaurar la sesión. Inicia sesión de nuevo.' });
-      } finally {
-        set({ isBootstrapping: false });
-      }
-    })().finally(() => {
-      activeBootstrap = null;
-    });
-    return activeBootstrap;
-  },
-  clearError: (): void => {
-    set({ error: null });
-  },
-}));
+          await saveTokens({
+            accessToken: session.accessToken,
+            refreshToken: session.refreshToken,
+          });
+
+          if (version !== getSessionVersion()) return;
+          set({
+            user: extractAuthUser(session),
+            accessToken: session.accessToken,
+            isAuthenticated: true,
+            restoreError: null,
+            isLoading: false,
+            error: null,
+          });
+        } catch (error) {
+          if (version !== getSessionVersion()) return;
+          set({
+            error: getAuthErrorMessage(error),
+            isLoading: false,
+          });
+
+          throw error;
+        }
+      },
+
+      register: async (data: RegisterData): Promise<void> => {
+        set({ isLoading: true, error: null });
+
+        try {
+          await registerRequest(data);
+          set({ isLoading: false });
+        } catch (error) {
+          set({
+            error: getAuthErrorMessage(error),
+            isLoading: false,
+          });
+
+          throw error;
+        }
+      },
+
+      logout: async (message?: string): Promise<void> => {
+        const version = beginSessionChange();
+        set({ isLoading: true });
+
+        try {
+          await clearTokens(Boolean(message));
+        } catch (error) {
+          if (version !== getSessionVersion()) return;
+          if (!message) {
+            set({ isLoading: false });
+            throw error;
+          }
+          logger.debug('No se pudieron borrar los tokens al cerrar sesión', error);
+        }
+
+        if (version !== getSessionVersion()) return;
+        set({
+          user: null,
+          accessToken: null,
+          isAuthenticated: false,
+          restoreError: null,
+          isBootstrapping: false,
+          isLoading: false,
+          error: message ?? null,
+        });
+      },
+
+      refreshTokens: async (): Promise<void> => {
+        const version = getSessionVersion();
+        set({ error: null });
+
+        try {
+          await refreshAuthTokens();
+        } catch (error) {
+          if (version !== getSessionVersion()) return;
+          if (isUnauthorizedError(error)) {
+            await get().logout('Tu sesión expiró. Inicia sesión de nuevo.');
+          } else {
+            set({ restoreError: getAuthErrorMessage(error) });
+          }
+          throw error;
+        }
+      },
+
+      bootstrap: async (): Promise<void> => {
+        const version = getSessionVersion();
+        try {
+          const accessToken = await getAccessToken();
+          if (version !== getSessionVersion()) return;
+
+          if (!accessToken && !(await getRefreshToken())) {
+            if (version !== getSessionVersion()) return;
+            set({
+              user: null,
+              accessToken: null,
+              isAuthenticated: false,
+              isBootstrapping: false,
+              restoreError: null,
+            });
+            return;
+          }
+
+          if (version !== getSessionVersion()) return;
+          if (!accessToken) await refreshAuthTokens();
+          else set({ accessToken });
+          if (version !== getSessionVersion()) return;
+          const user = await getProfile();
+          if (version !== getSessionVersion()) return;
+          set({
+            user,
+            isAuthenticated: true,
+            isBootstrapping: false,
+            restoreError: null,
+            error: null,
+          });
+        } catch (error) {
+          if (version !== getSessionVersion()) return;
+          if (isUnauthorizedError(error)) {
+            await get().logout('Tu sesión expiró. Inicia sesión de nuevo.');
+          } else {
+            set({ isBootstrapping: false, restoreError: getAuthErrorMessage(error) });
+          }
+        }
+      },
+
+      clearError: (): void => {
+        set({ error: null });
+      },
+    }),
+    {
+      name: 'teatro-auth',
+      storage: createJSONStorage(() => AsyncStorage),
+      skipHydration: true,
+      merge: (persisted, current) => {
+        const profile = cachedProfile.safeParse(persisted);
+        return profile.success ? { ...current, ...profile.data } : current;
+      },
+      partialize: (state): PersistedAuthState => ({
+        user: state.user,
+        isAuthenticated: state.isAuthenticated,
+      }),
+    },
+  ),
+);
+
+useAuthStore.subscribe((state, previous) => {
+  const owner = state.isAuthenticated ? (state.user?.id ?? null) : null;
+  const previousOwner = previous.isAuthenticated ? (previous.user?.id ?? null) : null;
+  if (owner !== previousOwner) {
+    selectSavedAccount(owner);
+    useSeatBookingStore.getState().clearBookings();
+  }
+});
 
 setTokenRefreshListener((tokens) => {
   useAuthStore.setState({ accessToken: tokens.accessToken });
 });
 
-setAuthFailureListener(() => {
-  useAuthStore.setState({
-    user: null,
-    accessToken: null,
-    isAuthenticated: false,
-    isLoading: false,
-    error: 'Tu sesión expiró. Inicia sesión de nuevo.',
-  });
-});
 // ===== SEMANA 08 · FIN =====

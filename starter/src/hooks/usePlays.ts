@@ -1,9 +1,17 @@
+import { useSeatBookingStore } from '../stores/seatBookingStore';
+import { reconcileSavedCatalog } from '../stores/savedStore';
 import axios from 'axios';
 import { logger } from '../utils/logger';
 // ===== SEMANA 05 · INICIO =====
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { onlineManager, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { createPlay, fetchPlayById, fetchPlays, updatePlay } from '../services/theatreApi';
+import {
+  InvalidPlayResponse,
+  createPlay,
+  fetchPlayById,
+  fetchPlays,
+  updatePlay,
+} from '../services/theatreApi';
 // ===== SEMANA 05 · FIN =====
 // ===== SEMANA 07 · INICIO =====
 import { readPlaysCache, writePlaysCache } from '../storage/playsCache';
@@ -17,9 +25,15 @@ export function usePlays() {
   return useQuery<PlaysWithSource>({
     queryKey: PLAYS_QUERY_KEY,
     networkMode: 'always',
-    queryFn: async (): Promise<PlaysWithSource> => {
+    refetchOnReconnect: 'always',
+    refetchOnMount: 'always',
+    retry: (count, error) =>
+      onlineManager.isOnline() && !(error instanceof InvalidPlayResponse) && count < 2,
+    queryFn: async ({ signal }): Promise<PlaysWithSource> => {
       try {
-        const plays = await fetchPlays();
+        const { plays, incomplete } = await fetchPlays(signal);
+        if (signal.aborted) throw new Error('Consulta cancelada');
+        if (!incomplete) reconcileSavedCatalog(new Set(plays.map((play) => play.id)));
 
         try {
           await writePlaysCache(plays);
@@ -27,8 +41,9 @@ export function usePlays() {
           logger.warn('No se pudo actualizar la caché de cartelera.');
         }
 
-        return { plays, source: 'network' };
+        return { plays, source: 'network', incomplete };
       } catch (error) {
+        if (signal.aborted) throw error;
         const cachedPlays = await readPlaysCache();
 
         if (cachedPlays) {
@@ -45,11 +60,19 @@ export function usePlayById(id: string) {
   return useQuery<Item>({
     queryKey: [...PLAYS_QUERY_KEY, id],
     networkMode: 'always',
-    queryFn: async () => {
+    refetchOnReconnect: 'always',
+    retry: (count, error) =>
+      onlineManager.isOnline() && !(error instanceof InvalidPlayResponse) && count < 2,
+    queryFn: async ({ signal }) => {
       try {
-        return await fetchPlayById(id);
+        return await fetchPlayById(id, signal);
       } catch (error) {
-        if (!axios.isAxiosError(error) || error.response) throw error;
+        if (
+          signal.aborted ||
+          error instanceof InvalidPlayResponse ||
+          (axios.isAxiosError(error) && error.response?.status === 404)
+        )
+          throw error;
         const cached = (await readPlaysCache())?.find((play) => play.id === id);
         if (cached) return cached;
         throw error;
@@ -75,7 +98,17 @@ export function useUpdatePlay() {
 
   return useMutation<Item, Error, UpdatePlayPayload>({
     mutationFn: updatePlay,
-    onSuccess: (_updated, variables) => {
+    onSuccess: (updated, variables) => {
+      const previous = queryClient.getQueryData<Item>([...PLAYS_QUERY_KEY, variables.id]);
+      if (
+        !previous ||
+        previous.hall !== updated.hall ||
+        previous.date !== updated.date ||
+        previous.time !== updated.time ||
+        previous.availableSeats !== updated.availableSeats
+      ) {
+        useSeatBookingStore.getState().clearPlayBookings(variables.id);
+      }
       queryClient.invalidateQueries({ queryKey: PLAYS_QUERY_KEY });
       queryClient.invalidateQueries({
         queryKey: [...PLAYS_QUERY_KEY, variables.id],

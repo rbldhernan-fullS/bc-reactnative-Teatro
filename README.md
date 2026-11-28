@@ -118,7 +118,7 @@ Para un celular físico, crea `starter/.env` desde `.env.example`:
 EXPO_PUBLIC_API_URL=http://192.168.1.50:3001
 ```
 
-> Para el emulador de Android la URL del host es `http://10.0.2.2:3001`. El firewall de Windows debe permitir el puerto `3001`.
+> Para el emulador de Android la URL del host es `http://10.0.2.2:3001`. En modo LAN, el firewall de Windows debe permitir el puerto `3001`.
 
 ### Probar cámara y ubicación en emulador
 
@@ -278,3 +278,7 @@ Rutas desde `starter/`. Un archivo puede reunir cambios de varias semanas.
 Desde `starter`, `pnpm api` escucha en `127.0.0.1:3001`. Usa `pnpm api:lan` en una red de confianza cuando necesites acceder desde otro equipo y define `EXPO_PUBLIC_API_URL=http://IP-DEL-EQUIPO:3001` en el cliente de desarrollo. La exportación requiere una URL HTTPS. `EXPO_PUBLIC_*` es visible en el cliente.
 
 `json-server` usa datos ficticios y admite escrituras en la instancia local. En las ramas con socios, DummyJSON controla la sesión de la interfaz. El servidor de cartelera carece de autenticación y autorización propias. Usa una base de pruebas para crear, editar o borrar y mantén la API en loopback durante QA local.
+
+## Galería, cámara y simulación
+
+La galería web comprueba formato, tamaño y decodificación. El afiche se mantiene en memoria y se transfiere al publicar el borrador. La evidencia web cubre permisos del navegador y carga de archivos. La cámara física se comprueba en un dispositivo. La selección de butacas es una simulación local.

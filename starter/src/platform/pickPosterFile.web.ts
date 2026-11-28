@@ -2,23 +2,34 @@
 const MAX_POSTER_BYTES = 5 * 1024 * 1024;
 const POSTER_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 
-export function pickPosterFile(): Promise<string | null> {
+export function pickPosterFile(signal?: AbortSignal): Promise<string | null> {
   return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      resolve(null);
+      return;
+    }
     const input = document.createElement('input');
+    const cancel = () => {
+      input.remove();
+      resolve(null);
+    };
+    const release = () => signal?.removeEventListener('abort', cancel);
+    signal?.addEventListener('abort', cancel, { once: true });
     input.type = 'file';
     input.accept = [...POSTER_MIME_TYPES].join(',');
     input.hidden = true;
     input.addEventListener(
       'cancel',
       () => {
-        input.remove();
-        resolve(null);
+        release();
+        cancel();
       },
       { once: true },
     );
     input.addEventListener(
       'change',
       () => {
+        release();
         const file = input.files?.[0];
         input.remove();
         if (!file) {

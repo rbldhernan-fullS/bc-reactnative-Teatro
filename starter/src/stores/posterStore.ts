@@ -5,6 +5,20 @@ import { create } from 'zustand';
 // ===== SEMANA 11 · INICIO =====
 export const POSTER_DRAFT_ID = 'poster-draft';
 
+function revokeUnusedBlobUri(uri: string | undefined, activePosters: Record<string, string>): void {
+  if (!uri || !uri.startsWith('blob:')) {
+    return;
+  }
+
+  if (Object.values(activePosters).includes(uri)) {
+    return;
+  }
+
+  if (typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function') {
+    URL.revokeObjectURL(uri);
+  }
+}
+
 export interface PosterStore {
   posters: Record<string, string>;
 
@@ -21,9 +35,13 @@ export const usePosterStore = create<PosterStore>()((set, get) => ({
   posters: {},
 
   setPoster: (targetId, uri) => {
-    set((state) => ({
-      posters: { ...state.posters, [targetId]: uri },
-    }));
+    const previousUri = get().posters[targetId];
+    const nextPosters = { ...get().posters, [targetId]: uri };
+    set({ posters: nextPosters });
+
+    if (previousUri !== uri) {
+      revokeUnusedBlobUri(previousUri, nextPosters);
+    }
   },
 
   removePoster: (targetId) => {
@@ -33,9 +51,11 @@ export const usePosterStore = create<PosterStore>()((set, get) => ({
       return;
     }
 
+    const removedUri = posters[targetId];
     const nextPosters = { ...posters };
     delete nextPosters[targetId];
     set({ posters: nextPosters });
+    revokeUnusedBlobUri(removedUri, nextPosters);
   },
 
   movePoster: (fromId, toId) => {
@@ -46,21 +66,18 @@ export const usePosterStore = create<PosterStore>()((set, get) => ({
       return;
     }
 
+    const displacedUri = posters[toId];
     const nextPosters = { ...posters, [toId]: uri };
     delete nextPosters[fromId];
     set({ posters: nextPosters });
+
+    if (displacedUri !== uri) {
+      revokeUnusedBlobUri(displacedUri, nextPosters);
+    }
   },
 
   clearDraft: () => {
-    const { posters } = get();
-
-    if (!(POSTER_DRAFT_ID in posters)) {
-      return;
-    }
-
-    const nextPosters = { ...posters };
-    delete nextPosters[POSTER_DRAFT_ID];
-    set({ posters: nextPosters });
+    get().removePoster(POSTER_DRAFT_ID);
   },
 }));
 

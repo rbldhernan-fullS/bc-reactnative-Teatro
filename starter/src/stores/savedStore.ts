@@ -27,10 +27,13 @@ function savedIdsFrom(value: unknown): string[] {
   ];
 }
 
+// La clave antigua se conserva aparte y no se atribuye al primer socio.
+const SIGNED_OUT = 'teatro-saved:sin-sesion';
+
 const savedStorage = {
   async getItem(key: string): Promise<string | null> {
     try {
-      return await AsyncStorage.getItem(key);
+      return key === SIGNED_OUT ? null : await AsyncStorage.getItem(key);
     } catch {
       logger.warn('No se pudieron recuperar los guardados.');
       return null;
@@ -38,7 +41,7 @@ const savedStorage = {
   },
   async setItem(key: string, value: string): Promise<void> {
     try {
-      await AsyncStorage.setItem(key, value);
+      if (key !== SIGNED_OUT) await AsyncStorage.setItem(key, value);
     } catch {
       logger.warn('No se pudieron persistir los guardados.');
     }
@@ -94,7 +97,8 @@ export const useSavedStore = create<SavedStore>()(
       clearSaved: () => set({ savedIds: [] }),
     }),
     {
-      name: 'teatro-saved',
+      name: SIGNED_OUT,
+      skipHydration: true,
       version: 1,
       storage: createJSONStorage(() => savedStorage),
       partialize: (state) => ({ savedIds: state.savedIds }),
@@ -106,6 +110,23 @@ export const useSavedStore = create<SavedStore>()(
     },
   ),
 );
+
+export function selectSavedAccount(userId: number | null): void {
+  useSavedStore.persist.setOptions({ name: SIGNED_OUT });
+  useSavedStore.setState({ savedIds: [] });
+  if (userId === null) {
+    void useSavedStore.persist.rehydrate();
+    return;
+  }
+  useSavedStore.persist.setOptions({ name: 'teatro-saved:socio:' + userId });
+  void useSavedStore.persist.rehydrate();
+}
+
+export function reconcileSavedCatalog(ids: Set<string>): void {
+  const { savedIds } = useSavedStore.getState();
+  const remaining = savedIds.filter((id) => ids.has(id));
+  if (remaining.length !== savedIds.length) useSavedStore.setState({ savedIds: remaining });
+}
 
 export const selectSavedCount = (state: SavedStore): number => state.savedIds.length;
 

@@ -37,6 +37,7 @@ export function EditScreen(): React.JSX.Element {
 
   const {
     control,
+    trigger,
     handleSubmit,
     reset,
     formState: { errors, isSubmitting },
@@ -118,6 +119,7 @@ export function EditScreen(): React.JSX.Element {
       >
         <PlayForm
           control={control}
+          onHallChange={() => void trigger('availableSeats')}
           errors={errors}
           isSubmitting={submitting}
           submitLabel="Guardar cambios"
