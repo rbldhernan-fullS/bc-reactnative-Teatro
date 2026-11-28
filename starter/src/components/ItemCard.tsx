@@ -1,6 +1,6 @@
 // ===== SEMANA 01 · INICIO =====
 import React from 'react';
-import { View, Text, Image, Pressable, StyleSheet } from 'react-native';
+import { View, Text, Image, StyleSheet } from 'react-native';
 // ===== SEMANA 01 · FIN =====
 // ===== SEMANA 02 · INICIO =====
 import type { Item } from '../types';
@@ -10,20 +10,11 @@ import { COLORS, TYPOGRAPHY, SPACING, RADIUS, SIZES } from '../theme';
 // ===== SEMANA 01 · INICIO =====
 interface ItemCardProps {
   item: Item;
-  onPress: (item: Item) => void;
 }
 
-export const ItemCard = React.memo(function ItemCard({
-  item,
-  onPress,
-}: ItemCardProps): React.JSX.Element {
+export const ItemCard = React.memo(function ItemCard({ item }: ItemCardProps): React.JSX.Element {
   return (
-    <Pressable
-      style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
-      onPress={() => onPress(item)}
-      accessibilityRole="button"
-      accessibilityLabel={`Obra ${item.name}, género ${item.genre}, precio ${item.price} pesos`}
-    >
+    <View style={styles.card}>
       {/* ===== SEMANA 02 · INICIO ===== */}
       <View style={styles.imageWrapper}>
         <Image source={{ uri: item.imageUri }} style={styles.cardImage} resizeMode="cover" />
@@ -74,7 +65,7 @@ export const ItemCard = React.memo(function ItemCard({
           </View>
         </View>
       </View>
-    </Pressable>
+    </View>
   );
 });
 
@@ -87,11 +78,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: COLORS.border,
     overflow: 'hidden',
-  },
-  cardPressed: {
-    backgroundColor: COLORS.surfaceAlt,
-    opacity: 0.9,
-    transform: [{ scale: SIZES.pressedScale }],
   },
   imageWrapper: {
     position: 'relative',

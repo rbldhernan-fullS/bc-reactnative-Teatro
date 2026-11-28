@@ -44,11 +44,6 @@ export function HomeScreen(): React.JSX.Element {
 
   const [refreshing, setRefreshing] = useState<boolean>(false);
 
-  const handleItemPress = useCallback((_item: Item): void => {
-    // En la Semana 02 el feedback visual es el estado `pressed` de la tarjeta.
-    // La navegación hacia la pantalla de detalle se introduce en la Semana 03.
-  }, []);
-
   const filteredItems = useMemo(() => {
     const cleanQuery = normalizeText(query.trim());
     if (!cleanQuery) {
@@ -69,10 +64,7 @@ export function HomeScreen(): React.JSX.Element {
     }, 800);
   }, []);
 
-  const renderItem: ListRenderItem<Item> = useCallback(
-    ({ item }) => <ItemCard item={item} onPress={handleItemPress} />,
-    [handleItemPress],
-  );
+  const renderItem: ListRenderItem<Item> = useCallback(({ item }) => <ItemCard item={item} />, []);
 
   const renderSeparator = useCallback(() => <View style={styles.separator} />, []);
   // ===== SEMANA 02 · FIN =====
