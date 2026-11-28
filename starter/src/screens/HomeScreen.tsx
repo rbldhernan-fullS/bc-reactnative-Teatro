@@ -75,7 +75,7 @@ export function HomeScreen(): React.JSX.Element {
   // ===== SEMANA 04 · FIN =====
 
   // ===== SEMANA 05 · INICIO =====
-  const plays = useMemo(() => data ?? [], [data]);
+  const plays = useMemo(() => data?.plays ?? [], [data]);
   // ===== SEMANA 05 · FIN =====
 
   // ===== SEMANA 03 · INICIO =====
@@ -288,6 +288,11 @@ export function HomeScreen(): React.JSX.Element {
 
           <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
             <View style={styles.listWrapper}>
+              {data?.incomplete && (
+                <Text accessibilityLiveRegion="polite" style={styles.resultsCount}>
+                  Algunas obras tienen datos incompatibles y no se pueden mostrar.
+                </Text>
+              )}
               <FlatList
                 data={filteredItems}
                 keyExtractor={(item) => item.id}

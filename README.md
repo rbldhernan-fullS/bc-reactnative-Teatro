@@ -131,7 +131,7 @@ Para un celular físico, la app detecta la IP de Metro automáticamente. Si tu r
 EXPO_PUBLIC_API_URL=http://192.168.1.50:3001
 ```
 
-> El firewall de Windows debe permitir el puerto `3001`. Para restaurar la semilla: `git checkout -- api/db.json`.
+> En modo LAN, el firewall de Windows debe permitir el puerto `3001`. Trabaja con una copia desechable de la semilla para estas pruebas.
 
 ---
 
@@ -249,7 +249,7 @@ La app también corre en el navegador con `react-native-web` y Metro.
 
 ## Verificación web
 
-Desde `starter`, ejecuta `pnpm install --frozen-lockfile`, `pnpm verify` y `pnpm export:web`. Abre dos terminales para `pnpm api` y `pnpm web`. La API demo habilita CORS y escucha en `0.0.0.0:3001`. Una exportación destinada a ejecutarse en producción requiere la variable `EXPO_PUBLIC_API_URL` con la URL HTTPS antes de exportar.
+Desde `starter`, ejecuta `pnpm install --frozen-lockfile`, `pnpm verify` y `pnpm export:web`. Abre dos terminales para `pnpm api` y `pnpm web`. La API demo habilita CORS y escucha en `127.0.0.1:3001` por defecto. Una exportación destinada a ejecutarse en producción requiere la variable `EXPO_PUBLIC_API_URL` con la URL HTTPS antes de exportar.
 
 [Video de la semana](https://github.com/rbldhernan-fullS/bc-reactnative-Teatro/blob/main/docs/Week-06/video_week_06.mp4)
 

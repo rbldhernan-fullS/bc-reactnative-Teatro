@@ -12,13 +12,14 @@ import { Ionicons } from '@expo/vector-icons';
 // ===== SEMANA 06 · INICIO =====
 import { FormChips } from './FormChips';
 import { FormField } from './FormField';
-import type { PlayFormInput } from '../schemas/playSchema';
+import type { PlayFormInput, PlayFormValues } from '../schemas/playSchema';
 import { THEATRE_GENRES, THEATRE_HALLS } from '../types';
 import { COLORS, RADIUS, SIZES, SPACING, TYPOGRAPHY } from '../theme';
 
 interface PlayFormProps {
-  control: Control<PlayFormInput>;
+  control: Control<PlayFormInput, unknown, PlayFormValues>;
   errors: FieldErrors<PlayFormInput>;
+  onHallChange: () => void;
   isSubmitting: boolean;
   submitLabel: string;
   onSubmit: () => void;
@@ -29,6 +30,7 @@ interface PlayFormProps {
 
 export function PlayForm({
   control,
+  onHallChange,
   errors,
   isSubmitting,
   submitLabel,
@@ -78,6 +80,7 @@ export function PlayForm({
       <FormChips
         control={control}
         name="hall"
+        onSelectionChange={onHallChange}
         label="Sala"
         required
         options={THEATRE_HALLS}

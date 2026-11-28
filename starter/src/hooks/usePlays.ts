@@ -7,16 +7,16 @@ import type { CreatePlayPayload, Item, UpdatePlayPayload } from '../types';
 export const PLAYS_QUERY_KEY = ['plays'] as const;
 
 export function usePlays() {
-  return useQuery<Item[]>({
+  return useQuery<Awaited<ReturnType<typeof fetchPlays>>>({
     queryKey: PLAYS_QUERY_KEY,
-    queryFn: fetchPlays,
+    queryFn: ({ signal }) => fetchPlays(signal),
   });
 }
 
 export function usePlayById(id: string) {
   return useQuery<Item>({
     queryKey: [...PLAYS_QUERY_KEY, id],
-    queryFn: () => fetchPlayById(id),
+    queryFn: ({ signal }) => fetchPlayById(id, signal),
     enabled: id.length > 0,
   });
 }

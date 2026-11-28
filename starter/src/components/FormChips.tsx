@@ -8,25 +8,27 @@ import { Controller, type Control, type FieldPath, type FieldValues } from 'reac
 
 import { COLORS, RADIUS, SPACING, TYPOGRAPHY } from '../theme';
 
-interface FormChipsProps<T extends FieldValues> {
-  control: Control<T>;
+interface FormChipsProps<T extends FieldValues, Output extends FieldValues> {
+  control: Control<T, unknown, Output>;
   name: FieldPath<T>;
   label: string;
   options: readonly string[];
+  onSelectionChange?: () => void;
   required?: boolean;
   errorMessage?: string;
   containerStyle?: StyleProp<ViewStyle>;
 }
 
-export function FormChips<T extends FieldValues>({
+export function FormChips<T extends FieldValues, Output extends FieldValues = T>({
   control,
   name,
   label,
   options,
+  onSelectionChange,
   required = false,
   errorMessage,
   containerStyle,
-}: FormChipsProps<T>): React.JSX.Element {
+}: FormChipsProps<T, Output>): React.JSX.Element {
   return (
     <Controller
       control={control}
@@ -48,7 +50,10 @@ export function FormChips<T extends FieldValues>({
                 return (
                   <Pressable
                     key={option}
-                    onPress={() => onChange(option)}
+                    onPress={() => {
+                      onChange(option);
+                      onSelectionChange?.();
+                    }}
                     style={({ pressed }) => [
                       styles.chip,
                       selected && styles.chipSelected,

@@ -34,7 +34,7 @@ export function SavedScreen(): React.JSX.Element {
   const savedIdSet = useMemo(() => new Set(savedIds), [savedIds]);
 
   const savedItems = useMemo(
-    () => (data ?? []).filter((item) => savedIdSet.has(item.id)),
+    () => (data?.plays ?? []).filter((item) => savedIdSet.has(item.id)),
     [data, savedIdSet],
   );
 

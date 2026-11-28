@@ -43,6 +43,7 @@ export function CreateScreen(): React.JSX.Element {
 
   const {
     control,
+    trigger,
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<PlayFormInput, unknown, PlayFormValues>({
@@ -78,6 +79,7 @@ export function CreateScreen(): React.JSX.Element {
       >
         <PlayForm
           control={control}
+          onHallChange={() => void trigger('availableSeats')}
           errors={errors}
           isSubmitting={submitting}
           submitLabel="Publicar obra"
