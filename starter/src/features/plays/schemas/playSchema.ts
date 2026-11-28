@@ -1,6 +1,7 @@
 // ===== SEMANA 06 · INICIO =====
 import { z } from 'zod';
 import { THEATRE_GENRES, THEATRE_HALLS } from '../../../types';
+import { getHallCapacity } from '../../../utils/theatre';
 import type { CreatePlayPayload, Item, UpdatePlayPayload } from '../../../types';
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
@@ -47,24 +48,48 @@ export const playSchema = z.object({
 
   time: z.string().regex(TIME_PATTERN, 'Usa el formato HH:MM (24 horas).'),
 
-  price: z.coerce
-    .number({ error: 'El precio debe ser un número.' })
-    .int('El precio debe ser un entero.')
-    .positive('El precio debe ser mayor que cero.')
-    .max(1_000_000, 'El precio no puede superar 1.000.000 COP.'),
+  price: z
+    .string()
+    .trim()
+    .min(1, 'El precio es obligatorio.')
+    .transform((val) => Number(val.trim()))
+    .pipe(
+      z
+        .number()
+        .int('El precio debe ser un entero.')
+        .positive('El precio debe ser mayor que cero.')
+        .finite('El precio debe ser un número válido.')
+        .max(1_000_000, 'El precio no puede superar 1.000.000 COP.'),
+    ),
 
   duration: z.string().trim().regex(DURATION_PATTERN, 'Usa el formato "120 min".'),
 
-  availableSeats: z.coerce
-    .number({ error: 'El aforo debe ser un número.' })
-    .int('El aforo debe ser un entero.')
-    .min(0, 'El aforo no puede ser negativo.')
-    .max(500, 'El aforo no puede superar 500 butacas.'),
+  availableSeats: z
+    .string()
+    .trim()
+    .min(1, 'El aforo es obligatorio.')
+    .transform((val) => Number(val.trim()))
+    .pipe(
+      z
+        .number()
+        .int('El aforo debe ser un entero.')
+        .finite('El aforo debe ser un número válido.')
+        .min(0, 'El aforo no puede ser negativo.')
+        .max(500, 'El aforo no puede superar 500 butacas.'),
+    ),
 
-  rating: z.coerce
-    .number({ error: 'La calificación debe ser un número.' })
-    .min(0, 'La calificación mínima es 0.')
-    .max(5, 'La calificación máxima es 5.'),
+  rating: z
+    .string()
+    .trim()
+    .min(1, 'La calificación es obligatoria.')
+    .transform((val) => Number(val.trim()))
+    .pipe(
+      z
+        .number()
+        .finite('La calificación debe ser un número válido.')
+        .min(0, 'La calificación mínima es 0.')
+        .max(5, 'La calificación máxima es 5.'),
+    ),
 
   imageUri: z.string().trim().url('Ingresa una URL válida para el afiche.'),
 
@@ -75,21 +100,41 @@ export const playSchema = z.object({
     .max(600, 'La sinopsis no puede superar 600 caracteres.'),
 });
 
+/**
+ * Revalida que el aforo no supere la capacidad real de la sala seleccionada.
+ * Se ejecuta a nivel de esquema para que react-hook-form lo reporte como error
+ * del campo `availableSeats` cuando cambian sala o aforo.
+ */
+playSchema.superRefine((data, ctx) => {
+  const capacity = getHallCapacity(data.hall);
+  if (data.availableSeats > capacity) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.too_big,
+      type: 'number',
+      maximum: capacity,
+      inclusive: true,
+      origin: 'number',
+      path: ['availableSeats'],
+      message: `La sala "${data.hall}" tiene capacidad para ${capacity} butacas como máximo.`,
+    });
+  }
+});
+
 export type PlayFormInput = z.input<typeof playSchema>;
 
 export type PlayFormValues = z.infer<typeof playSchema>;
 
-export const EMPTY_PLAY_FORM: PlayFormInput = {
+export const EMPTY_PLAY_FORM: PlayFormValues = {
   name: '',
   subtitle: '',
   genre: 'Drama',
   hall: 'Sala Principal',
   date: '2027-03-06',
   time: '20:00',
-  price: '',
+  price: 0,
   duration: '120 min',
-  availableSeats: '40',
-  rating: '4.5',
+  availableSeats: 0,
+  rating: 0,
   imageUri: DEFAULT_PLAY_IMAGE,
   synopsis: '',
 };

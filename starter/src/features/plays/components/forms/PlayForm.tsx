@@ -17,13 +17,13 @@ import { FormField } from '../../../../components/ui/FormField';
 import { PhotoPicker } from '../../../venue/components/PhotoPicker';
 // ===== SEMANA 11 · FIN =====
 // ===== SEMANA 06 · INICIO =====
-import type { PlayFormInput } from '../../schemas/playSchema';
+import type { PlayFormValues } from '../../schemas/playSchema';
 import { THEATRE_GENRES, THEATRE_HALLS } from '../../../../types';
 import { COLORS, RADIUS, SIZES, SPACING, TYPOGRAPHY } from '../../../../theme';
 
 interface PlayFormProps {
-  control: Control<PlayFormInput>;
-  errors: FieldErrors<PlayFormInput>;
+  control: Control<PlayFormValues>;
+  errors: FieldErrors<PlayFormValues>;
   isSubmitting: boolean;
   submitLabel: string;
   onSubmit: () => void;

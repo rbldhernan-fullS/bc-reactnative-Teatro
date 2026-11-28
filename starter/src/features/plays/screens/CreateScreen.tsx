@@ -7,7 +7,7 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 // ===== SEMANA 03 · FIN =====
 // ===== SEMANA 06 · INICIO =====
-import { useForm } from 'react-hook-form';
+import { useForm, type Resolver } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 
 import { PlayForm } from '../components/forms/PlayForm';
@@ -25,7 +25,6 @@ import {
   EMPTY_PLAY_FORM,
   playSchema,
   toCreatePlayPayload,
-  type PlayFormInput,
   type PlayFormValues,
 } from '../schemas/playSchema';
 // ===== SEMANA 06 · FIN =====
@@ -66,8 +65,12 @@ export function CreateScreen(): React.JSX.Element {
     control,
     handleSubmit,
     formState: { errors, isSubmitting },
-  } = useForm<PlayFormInput, unknown, PlayFormValues>({
-    resolver: zodResolver(playSchema),
+  } = useForm<PlayFormValues, unknown, PlayFormValues>({
+    resolver: zodResolver(playSchema) as unknown as Resolver<
+      PlayFormValues,
+      unknown,
+      PlayFormValues
+    >,
     defaultValues: EMPTY_PLAY_FORM,
     mode: 'onBlur',
   });
