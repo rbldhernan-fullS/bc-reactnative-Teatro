@@ -1,7 +1,14 @@
 // ===== SEMANA 05 · INICIO =====
 import { onlineManager, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { createPlay, deletePlay, fetchPlayById, fetchPlays, updatePlay } from '../api/playsApi';
+import {
+  InvalidPlayResponse,
+  createPlay,
+  deletePlay,
+  fetchPlayById,
+  fetchPlays,
+  updatePlay,
+} from '../api/playsApi';
 // ===== SEMANA 05 · FIN =====
 // ===== SEMANA 07 · INICIO =====
 import { readPlaysCache, removeCachedPlay, writePlaysCache } from '../../../storage/playsCache';
@@ -30,9 +37,9 @@ export function usePlays() {
     refetchOnMount: 'always',
     queryFn: async ({ signal }): Promise<PlaysWithSource> => {
       try {
-        const plays = await fetchPlays(signal);
+        const { plays, incomplete } = await fetchPlays(signal);
         if (signal.aborted) throw new Error('Consulta cancelada');
-        reconcileSavedCatalog(new Set(plays.map((play) => play.id)));
+        if (!incomplete) reconcileSavedCatalog(new Set(plays.map((play) => play.id)));
 
         try {
           await writePlaysCache(plays);
@@ -41,7 +48,7 @@ export function usePlays() {
           logger.debug('No se pudo guardar la caché de la cartelera', cacheError);
         }
 
-        return { plays, source: 'network' };
+        return { plays, source: 'network', incomplete };
       } catch (error) {
         if (signal.aborted) throw error;
         const cachedPlays = await readPlaysCache();
@@ -64,7 +71,7 @@ export function usePlayById(id: string) {
         return await fetchPlayById(id, signal);
       } catch (error) {
         // Un 404 significa que la obra no existe: la caché no debe resucitarla (E‑07).
-        if (signal.aborted || isNotFoundError(error)) {
+        if (signal.aborted || isNotFoundError(error) || error instanceof InvalidPlayResponse) {
           throw error;
         }
 
@@ -90,7 +97,10 @@ export function usePlayById(id: string) {
     refetchOnReconnect: 'always',
     // Un 404 no se reintenta: la obra no existe y reintentar solo llena la consola (E‑07).
     retry: (failureCount, error) =>
-      onlineManager.isOnline() && !isNotFoundError(error) && failureCount < 2,
+      onlineManager.isOnline() &&
+      !isNotFoundError(error) &&
+      !(error instanceof InvalidPlayResponse) &&
+      failureCount < 2,
   });
 }
 

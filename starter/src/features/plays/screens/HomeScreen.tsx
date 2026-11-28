@@ -238,6 +238,11 @@ export function HomeScreen(): React.JSX.Element {
 
           {/* ===== SEMANA 07 · INICIO ===== */}
           {data?.source === 'cache' && <HomeOfflineBanner onRetry={handleRefresh} />}
+          {data?.incomplete && (
+            <Text accessibilityLiveRegion="polite">
+              Algunas obras tienen datos incompatibles y no se pueden mostrar.
+            </Text>
+          )}
           {/* ===== SEMANA 07 · FIN ===== */}
 
           {/* ===== SEMANA 10 · INICIO ===== */}

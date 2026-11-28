@@ -7,7 +7,7 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 // ===== SEMANA 03 · FIN =====
 // ===== SEMANA 06 · INICIO =====
-import { useForm, type Resolver } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 
 import { PlayForm } from '../components/forms/PlayForm';
@@ -26,6 +26,7 @@ import {
   playSchema,
   toPlayFormInput,
   toUpdatePlayPayload,
+  type PlayFormInput,
   type PlayFormValues,
 } from '../schemas/playSchema';
 import { getApiErrorMessage } from '../../../services/http';
@@ -47,22 +48,19 @@ export function EditScreen(): React.JSX.Element {
 
   const {
     control,
+    trigger,
     handleSubmit,
     reset,
     formState: { errors, isSubmitting },
-  } = useForm<PlayFormValues, unknown, PlayFormValues>({
-    resolver: zodResolver(playSchema) as unknown as Resolver<
-      PlayFormValues,
-      unknown,
-      PlayFormValues
-    >,
+  } = useForm<PlayFormInput, unknown, PlayFormValues>({
+    resolver: zodResolver(playSchema),
     defaultValues: EMPTY_PLAY_FORM,
     mode: 'onBlur',
   });
 
   useEffect(() => {
     if (play) {
-      reset(toPlayFormInput(play) as unknown as PlayFormValues);
+      reset(toPlayFormInput(play));
     }
   }, [play, reset]);
 
@@ -167,6 +165,7 @@ export function EditScreen(): React.JSX.Element {
       >
         <PlayForm
           control={control}
+          onHallChange={() => void trigger('availableSeats')}
           errors={errors}
           isSubmitting={submitting}
           submitLabel="Guardar cambios"

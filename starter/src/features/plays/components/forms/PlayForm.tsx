@@ -17,13 +17,14 @@ import { FormField } from '../../../../components/ui/FormField';
 import { PhotoPicker } from '../../../venue/components/PhotoPicker';
 // ===== SEMANA 11 · FIN =====
 // ===== SEMANA 06 · INICIO =====
-import type { PlayFormValues } from '../../schemas/playSchema';
+import type { PlayFormInput, PlayFormValues } from '../../schemas/playSchema';
 import { THEATRE_GENRES, THEATRE_HALLS } from '../../../../types';
 import { COLORS, RADIUS, SIZES, SPACING, TYPOGRAPHY } from '../../../../theme';
 
 interface PlayFormProps {
-  control: Control<PlayFormValues>;
-  errors: FieldErrors<PlayFormValues>;
+  control: Control<PlayFormInput, unknown, PlayFormValues>;
+  errors: FieldErrors<PlayFormInput>;
+  onHallChange: () => void;
   isSubmitting: boolean;
   submitLabel: string;
   onSubmit: () => void;
@@ -36,6 +37,7 @@ interface PlayFormProps {
 
 export function PlayForm({
   control,
+  onHallChange,
   errors,
   isSubmitting,
   submitLabel,
@@ -87,6 +89,7 @@ export function PlayForm({
       <FormChips
         control={control}
         name="hall"
+        onSelectionChange={onHallChange}
         label="Sala"
         required
         options={THEATRE_HALLS}

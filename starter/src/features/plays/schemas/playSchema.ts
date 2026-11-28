@@ -20,7 +20,27 @@ function isValidCalendarDate(value: string): boolean {
   );
 }
 
-export const playSchema = z.object({
+const priceSchema = z
+  .number()
+  .int()
+  .positive('El precio debe ser mayor que cero.')
+  .max(1_000_000, 'El precio no puede superar 1.000.000 COP.');
+const seatsSchema = z.number().int().min(0, 'El aforo no puede ser negativo.');
+const ratingSchema = z
+  .number()
+  .min(0, 'La calificación mínima es 0.')
+  .max(5, 'La calificación máxima es 5.');
+
+function numericInput(required: string) {
+  return z
+    .string()
+    .trim()
+    .min(1, required)
+    .pipe(z.string().regex(/^-?\d+(?:\.\d+)?$/, 'Ingresa un número válido.'))
+    .transform(Number);
+}
+
+const playFields = {
   name: z
     .string()
     .trim()
@@ -48,64 +68,26 @@ export const playSchema = z.object({
 
   time: z.string().regex(TIME_PATTERN, 'Usa el formato HH:MM (24 horas).'),
 
-  price: z
+  duration: z
     .string()
     .trim()
-    .min(1, 'El precio es obligatorio.')
-    .transform((val) => Number(val.trim()))
-    .pipe(
-      z
-        .number()
-        .int('El precio debe ser un entero.')
-        .positive('El precio debe ser mayor que cero.')
-        .finite('El precio debe ser un número válido.')
-        .max(1_000_000, 'El precio no puede superar 1.000.000 COP.'),
-    ),
+    .regex(DURATION_PATTERN, 'Usa el formato "120 min".')
+    .refine((value) => Number.parseInt(value, 10) > 0, 'La duración debe ser mayor que cero.'),
 
-  duration: z.string().trim().regex(DURATION_PATTERN, 'Usa el formato "120 min".'),
-
-  availableSeats: z
+  imageUri: z
     .string()
     .trim()
-    .min(1, 'El aforo es obligatorio.')
-    .transform((val) => Number(val.trim()))
-    .pipe(
-      z
-        .number()
-        .int('El aforo debe ser un entero.')
-        .finite('El aforo debe ser un número válido.')
-        .min(0, 'El aforo no puede ser negativo.')
-        .max(500, 'El aforo no puede superar 500 butacas.'),
-    ),
-
-  rating: z
-    .string()
-    .trim()
-    .min(1, 'La calificación es obligatoria.')
-    .transform((val) => Number(val.trim()))
-    .pipe(
-      z
-        .number()
-        .finite('La calificación debe ser un número válido.')
-        .min(0, 'La calificación mínima es 0.')
-        .max(5, 'La calificación máxima es 5.'),
-    ),
-
-  imageUri: z.string().trim().url('Ingresa una URL válida para el afiche.'),
+    .max(2048, 'La URL no puede superar 2048 caracteres.')
+    .pipe(z.url({ protocol: /^https?$/, error: 'Ingresa una URL HTTP o HTTPS para el afiche.' })),
 
   synopsis: z
     .string()
     .trim()
     .min(20, 'La sinopsis debe tener al menos 20 caracteres.')
     .max(600, 'La sinopsis no puede superar 600 caracteres.'),
-});
+};
 
-/**
- * Revalida que el aforo no supere la capacidad real de la sala seleccionada.
- * Se ejecuta a nivel de esquema para que react-hook-form lo reporte como error
- * del campo `availableSeats` cuando cambian sala o aforo.
- */
-playSchema.superRefine((data, ctx) => {
+function validateCapacity(data: Pick<Item, 'hall' | 'availableSeats'>, ctx: z.RefinementCtx) {
   const capacity = getHallCapacity(data.hall);
   if (data.availableSeats > capacity) {
     ctx.addIssue({
@@ -118,23 +100,48 @@ playSchema.superRefine((data, ctx) => {
       message: `La sala "${data.hall}" tiene capacidad para ${capacity} butacas como máximo.`,
     });
   }
-});
+}
+
+export const playSchema = z
+  .object({
+    ...playFields,
+    price: numericInput('El precio es obligatorio.').pipe(priceSchema),
+    availableSeats: numericInput('El aforo es obligatorio.').pipe(seatsSchema),
+    rating: numericInput('La calificación es obligatoria.').pipe(ratingSchema),
+  })
+  .superRefine(validateCapacity);
+
+// Las versiones anteriores de la API pueden enviar identificadores numéricos
+// y números representados como texto. Los vacíos siguen siendo inválidos.
+function storedNumber(schema: z.ZodNumber) {
+  return z.union([z.number(), numericInput('Ingresa un número.')]).pipe(schema);
+}
+
+export const storedPlaySchema = z
+  .object({
+    ...playFields,
+    id: z.union([z.string().trim().min(1), z.number().int()]).transform(String),
+    price: storedNumber(priceSchema),
+    availableSeats: storedNumber(seatsSchema),
+    rating: storedNumber(ratingSchema),
+  })
+  .superRefine(validateCapacity);
 
 export type PlayFormInput = z.input<typeof playSchema>;
 
 export type PlayFormValues = z.infer<typeof playSchema>;
 
-export const EMPTY_PLAY_FORM: PlayFormValues = {
+export const EMPTY_PLAY_FORM: PlayFormInput = {
   name: '',
   subtitle: '',
   genre: 'Drama',
   hall: 'Sala Principal',
   date: '2027-03-06',
   time: '20:00',
-  price: 0,
+  price: '',
   duration: '120 min',
-  availableSeats: 0,
-  rating: 0,
+  availableSeats: '40',
+  rating: '4.5',
   imageUri: DEFAULT_PLAY_IMAGE,
   synopsis: '',
 };

@@ -8,11 +8,11 @@ import { Controller, type Control, type FieldPath, type FieldValues } from 'reac
 
 import { COLORS, RADIUS, SPACING, TYPOGRAPHY } from '../../theme';
 
-interface FormFieldProps<T extends FieldValues> extends Omit<
+interface FormFieldProps<T extends FieldValues, Output extends FieldValues> extends Omit<
   TextInputProps,
   'value' | 'onChangeText'
 > {
-  control: Control<T>;
+  control: Control<T, unknown, Output>;
   name: FieldPath<T>;
   label: string;
   required?: boolean;
@@ -21,7 +21,7 @@ interface FormFieldProps<T extends FieldValues> extends Omit<
   inputStyle?: StyleProp<TextStyle>;
 }
 
-export function FormField<T extends FieldValues>({
+export function FormField<T extends FieldValues, Output extends FieldValues = T>({
   control,
   name,
   label,
@@ -32,7 +32,7 @@ export function FormField<T extends FieldValues>({
   multiline = false,
   style,
   ...textInputProps
-}: FormFieldProps<T>): React.JSX.Element {
+}: FormFieldProps<T, Output>): React.JSX.Element {
   return (
     <View style={[styles.container, containerStyle]}>
       <Text style={styles.label}>

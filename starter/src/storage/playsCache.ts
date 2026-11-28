@@ -1,17 +1,22 @@
 // ===== SEMANA 07 · INICIO =====
 import AsyncStorage from '@react-native-async-storage/async-storage';
 // ===== SEMANA 07 · FIN =====
-// ===== SEMANA 06 · INICIO =====
-import { z } from 'zod';
-// ===== SEMANA 06 · FIN =====
-
 // ===== SEMANA 07 · INICIO =====
-import { playSchema } from '../features/plays/schemas/playSchema';
+import { storedPlaySchema } from '../features/plays/schemas/playSchema';
 import type { Item } from '../types';
 
 const CACHE_KEY = '@teatro/plays_cache_v1';
 
-const cachedPlaySchema = playSchema.extend({ id: z.string().min(1) });
+function parseCachedPlays(raw: string): Item[] | null {
+  const entries: unknown = JSON.parse(raw);
+  if (!Array.isArray(entries)) return null;
+  const plays: Item[] = [];
+  for (const entry of entries) {
+    const result = storedPlaySchema.safeParse(entry);
+    if (result.success) plays.push(result.data);
+  }
+  return entries.length > 0 && plays.length === 0 ? null : plays;
+}
 
 // Una escritura iniciada por una consulta anterior debe terminar antes de retirar una obra.
 let pendingWrite = Promise.resolve();
@@ -27,42 +32,10 @@ export function writePlaysCache(plays: Item[]): Promise<void> {
 }
 
 export async function readPlaysCache(): Promise<Item[] | null> {
+  await pendingWrite;
   try {
-    const rawCache = await AsyncStorage.getItem(CACHE_KEY);
-
-    if (!rawCache) {
-      return null;
-    }
-
-    const parsedCache: unknown = JSON.parse(rawCache);
-
-    if (!Array.isArray(parsedCache)) {
-      await AsyncStorage.removeItem(CACHE_KEY);
-      return null;
-    }
-
-    const validPlays: Item[] = [];
-    let hasInvalid = false;
-
-    for (const entry of parsedCache) {
-      const result = cachedPlaySchema.safeParse(entry);
-      if (result.success) {
-        validPlays.push(result.data);
-      } else {
-        hasInvalid = true;
-      }
-    }
-
-    if (hasInvalid && validPlays.length === 0) {
-      await AsyncStorage.removeItem(CACHE_KEY);
-      return null;
-    }
-
-    if (hasInvalid) {
-      await writePlaysCache(validPlays);
-    }
-
-    return validPlays;
+    const raw = await AsyncStorage.getItem(CACHE_KEY);
+    return raw ? parseCachedPlays(raw) : null;
   } catch {
     return null;
   }
@@ -71,25 +44,20 @@ export async function readPlaysCache(): Promise<Item[] | null> {
 export function removeCachedPlay(id: string): Promise<void> {
   return updateCache(async () => {
     const raw = await AsyncStorage.getItem(CACHE_KEY);
-    if (raw === null) return;
+    if (!raw) return;
     try {
-      const parsed = JSON.parse(raw);
-      if (!Array.isArray(parsed)) {
-        await AsyncStorage.removeItem(CACHE_KEY);
+      const plays = parseCachedPlays(raw);
+      if (plays) {
+        await AsyncStorage.setItem(
+          CACHE_KEY,
+          JSON.stringify(plays.filter((play) => play.id !== id)),
+        );
         return;
       }
-      const validPlays: Item[] = [];
-      for (const entry of parsed) {
-        const result = cachedPlaySchema.safeParse(entry);
-        if (result.success && result.data.id !== id) {
-          validPlays.push(result.data);
-        }
-      }
-      await AsyncStorage.setItem(CACHE_KEY, JSON.stringify(validPlays));
     } catch {
-      // Si la cuota impide reescribir, invalidamos la copia que aún contiene la obra.
-      await AsyncStorage.removeItem(CACHE_KEY);
+      // Una copia ilegible o sin espacio para reescribir se invalida.
     }
+    await AsyncStorage.removeItem(CACHE_KEY);
   });
 }
 
