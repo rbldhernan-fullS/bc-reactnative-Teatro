@@ -9,8 +9,7 @@ import { z } from 'zod';
  * Reglas:
  * - `EXPO_PUBLIC_API_URL` y `EXPO_PUBLIC_AUTH_URL` son opcionales en
  *   desarrollo: si faltan se deduce el host desde Expo (`hostUri`) para que la
- *   app funcione en el emulador, en el celular de la misma red y en web sin
- *   configurar nada.
+ *   app funcione en el emulador, en el celular de la misma red y en web mediante loopback.
  * - Fuera de desarrollo **no hay host de desarrollo**: la API y la
  *   autenticación deben venir declaradas y con `https://`. Si no, la app falla
  *   al arrancar con un mensaje concreto en lugar de apuntar a `localhost`.
@@ -35,6 +34,7 @@ const DEFAULT_AUTH_URL = 'https://dummyjson.com';
  * anfitrión en el emulador de Android.
  */
 function resolveDevHost(): string {
+  if (Platform.OS === 'web') return '127.0.0.1';
   const host = Constants.expoConfig?.hostUri?.split(':')[0];
 
   if (host) {

@@ -269,3 +269,9 @@ Rutas desde `starter/`. Un archivo puede reunir cambios de varias semanas.
 | 10 | `src/features/plays/components/cards/SwipeableCard.tsx`, `src/features/plays/components/cards/SwipeableCard.web.tsx`, `src/features/plays/screens/SeatMapScreen.tsx`, `src/features/plays/components/seatmap/SeatMapViewport.web.tsx` |
 | 11 | `src/features/venue/hooks/useLocation.ts`, `src/features/venue/components/VenueCard.tsx`, `src/features/venue/components/PhotoPicker.tsx`, `src/features/venue/screens/CameraScreen.tsx` |
 | 12 | `src/hooks/useNotifications.ts`, `src/components/ui/NotificationCenter.tsx`, `src/services/notifications.ts`, `src/stores/reminderStore.ts` |
+
+## Alcance de la API de demostración
+
+Desde `starter`, `pnpm api` escucha en `127.0.0.1:3001`. Usa `pnpm api:lan` en una red de confianza cuando necesites acceder desde otro equipo y define `EXPO_PUBLIC_API_URL=http://IP-DEL-EQUIPO:3001` en el cliente de desarrollo. La exportación requiere una URL HTTPS. `EXPO_PUBLIC_*` es visible en el cliente.
+
+`json-server` usa datos ficticios y admite escrituras en la instancia local. En las ramas con socios, DummyJSON controla la sesión de la interfaz. El servidor de cartelera carece de autenticación y autorización propias. Usa una base de pruebas para crear, editar o borrar y mantén la API en loopback durante QA local.
