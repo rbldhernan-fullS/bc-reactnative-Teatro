@@ -7,6 +7,7 @@ interface WebMMKV {
   getNumber: (key: string) => number | undefined;
   set: (key: string, value: string | number | boolean) => void;
   remove: (key: string) => void;
+  getAllKeys: () => string[];
   clearAll: () => void;
 }
 
@@ -41,6 +42,17 @@ function createWebMMKV(id: string): WebMMKV {
     }
   };
 
+  const getAllKeys = (): string[] => {
+    try {
+      if (!store) return [];
+      return Array.from({ length: store.length }, (_, index) => store.key(index))
+        .filter((key): key is string => key !== null && key.startsWith(prefix))
+        .map((key) => key.slice(prefix.length));
+    } catch {
+      return [];
+    }
+  };
+
   return {
     getString: (key) => read(key) ?? undefined,
     getBoolean: (key) => {
@@ -64,17 +76,10 @@ function createWebMMKV(id: string): WebMMKV {
         logger.debug('No se pudo borrar la preferencia', key, error);
       }
     },
+    getAllKeys,
     clearAll: () => {
       try {
-        if (!store) {
-          return;
-        }
-
-        const keys = Array.from({ length: store.length }, (_, index) => store.key(index)).filter(
-          (key): key is string => key !== null && key.startsWith(prefix),
-        );
-
-        keys.forEach((key) => store.removeItem(key));
+        for (const key of getAllKeys()) store?.removeItem(prefix + key);
       } catch (error) {
         logger.debug('No se pudo vaciar el almacenamiento de preferencias', error);
       }

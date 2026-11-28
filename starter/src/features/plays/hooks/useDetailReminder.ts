@@ -19,9 +19,7 @@ export interface DetailReminderState {
 /**
  * Estado y acciones del recordatorio de una obra.
  *
- * Vive en un hook para que la ficha no acumule el manejo de avisos y para que
- * el flujo de eliminación pueda cancelar el recordatorio antes de borrar la
- * obra usando la misma instancia.
+ * La ficha usa estas acciones para programar y cancelar avisos a petición del socio.
  */
 export function useDetailReminder(play: Item | undefined): DetailReminderState {
   const { reminders, scheduleReminder, cancelReminder } = useNotifications();

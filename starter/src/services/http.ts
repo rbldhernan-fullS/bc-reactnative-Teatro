@@ -161,6 +161,7 @@ export function createHttpClient({
   });
 
   const reject = (error: unknown): Promise<never> => {
+    if (axios.isCancel(error)) return Promise.reject(error);
     const apiError = toApiError(error);
     logApiError(label, apiError);
     return Promise.reject(apiError);

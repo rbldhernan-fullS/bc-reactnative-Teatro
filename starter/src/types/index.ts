@@ -131,6 +131,8 @@ export interface ShowReminder {
   notificationId: string;
   scheduledAt: number;
   kind: ReminderKind;
+  pendingCancellation?: boolean;
+  previousNotificationIds?: string[];
 }
 
 export type ScheduleOutcome =

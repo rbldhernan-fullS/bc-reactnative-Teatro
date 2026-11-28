@@ -23,13 +23,13 @@ function normalizePlay(dto: PlayDto): Item {
   };
 }
 
-export async function fetchPlays(): Promise<Item[]> {
-  const { data } = await playsClient.get<PlayDto[]>('/plays');
+export async function fetchPlays(signal?: AbortSignal): Promise<Item[]> {
+  const { data } = await playsClient.get<PlayDto[]>('/plays', { signal });
   return data.map(normalizePlay);
 }
 
-export async function fetchPlayById(id: string): Promise<Item> {
-  const { data } = await playsClient.get<PlayDto>(`/plays/${id}`);
+export async function fetchPlayById(id: string, signal?: AbortSignal): Promise<Item> {
+  const { data } = await playsClient.get<PlayDto>(`/plays/${id}`, { signal });
   return normalizePlay(data);
 }
 

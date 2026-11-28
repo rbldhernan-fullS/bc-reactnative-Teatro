@@ -4,13 +4,16 @@ import { onlineManager, useMutation, useQuery, useQueryClient } from '@tanstack/
 import { createPlay, deletePlay, fetchPlayById, fetchPlays, updatePlay } from '../api/playsApi';
 // ===== SEMANA 05 · FIN =====
 // ===== SEMANA 07 · INICIO =====
-import { readPlaysCache, writePlaysCache } from '../../../storage/playsCache';
+import { readPlaysCache, removeCachedPlay, writePlaysCache } from '../../../storage/playsCache';
 import type { CreatePlayPayload, Item, PlaysWithSource, UpdatePlayPayload } from '../../../types';
 // ===== SEMANA 07 · FIN =====
 // ===== SEMANA 05 · INICIO =====
 import { isNotFoundError } from '../../../services/http';
 // ===== SEMANA 05 · FIN =====
 // ===== SEMANA 12 · INICIO =====
+import { usePosterStore } from '../../../stores/posterStore';
+import { cancelStoredReminder } from '../../../services/showReminders';
+import { reconcileSavedCatalog, removeDeletedFavorite } from '../../../stores/savedStore';
 import { logger } from '../../../utils/logger';
 // ===== SEMANA 12 · FIN =====
 
@@ -24,9 +27,12 @@ export function usePlays() {
     networkMode: 'always',
     refetchOnReconnect: 'always',
     retry: (failureCount) => onlineManager.isOnline() && failureCount < 2,
-    queryFn: async (): Promise<PlaysWithSource> => {
+    refetchOnMount: 'always',
+    queryFn: async ({ signal }): Promise<PlaysWithSource> => {
       try {
-        const plays = await fetchPlays();
+        const plays = await fetchPlays(signal);
+        if (signal.aborted) throw new Error('Consulta cancelada');
+        reconcileSavedCatalog(new Set(plays.map((play) => play.id)));
 
         try {
           await writePlaysCache(plays);
@@ -37,6 +43,7 @@ export function usePlays() {
 
         return { plays, source: 'network' };
       } catch (error) {
+        if (signal.aborted) throw error;
         const cachedPlays = await readPlaysCache();
 
         if (cachedPlays) {
@@ -52,12 +59,12 @@ export function usePlays() {
 export function usePlayById(id: string) {
   return useQuery<Item>({
     queryKey: [...PLAYS_QUERY_KEY, id],
-    queryFn: async (): Promise<Item> => {
+    queryFn: async ({ signal }): Promise<Item> => {
       try {
-        return await fetchPlayById(id);
+        return await fetchPlayById(id, signal);
       } catch (error) {
         // Un 404 significa que la obra no existe: la caché no debe resucitarla (E‑07).
-        if (isNotFoundError(error)) {
+        if (signal.aborted || isNotFoundError(error)) {
           throw error;
         }
 
@@ -115,11 +122,32 @@ export function useUpdatePlay() {
 export function useDeletePlay() {
   const queryClient = useQueryClient();
 
-  return useMutation<void, Error, string>({
-    mutationFn: deletePlay,
-    onSuccess: (_result, id) => {
-      queryClient.invalidateQueries({ queryKey: PLAYS_QUERY_KEY });
-      queryClient.removeQueries({ queryKey: [...PLAYS_QUERY_KEY, id] });
+  return useMutation({
+    mutationFn: async (id: string) => {
+      await deletePlay(id);
+      const detailKey = [...PLAYS_QUERY_KEY, id];
+      await Promise.all([
+        queryClient.cancelQueries({ queryKey: PLAYS_QUERY_KEY, exact: true }),
+        queryClient.cancelQueries({ queryKey: detailKey, exact: true }),
+      ]);
+      queryClient.setQueryData<PlaysWithSource>(
+        PLAYS_QUERY_KEY,
+        (current) =>
+          current && { ...current, plays: current.plays.filter((play) => play.id !== id) },
+      );
+      queryClient.removeQueries({ queryKey: detailKey, exact: true });
+      usePosterStore.getState().removePoster(id);
+      removeDeletedFavorite(id);
+
+      const [cacheClean, reminderCancelled] = await Promise.all([
+        removeCachedPlay(id).then(
+          () => true,
+          () => false,
+        ),
+        cancelStoredReminder(id, true),
+      ]);
+      void queryClient.invalidateQueries({ queryKey: PLAYS_QUERY_KEY, exact: true });
+      return { cacheClean, reminderCancelled };
     },
   });
 }

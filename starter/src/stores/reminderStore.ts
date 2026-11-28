@@ -16,7 +16,7 @@ export interface ReminderStore {
 
   clearReminders: () => void;
 
-  pruneReminders: (scheduledIds: string[]) => void;
+  pruneReminders: (scheduledIds: string[], snapshot: Record<string, ShowReminder>) => void;
 }
 
 type PersistedReminderState = Pick<ReminderStore, 'reminders'>;
@@ -56,17 +56,28 @@ export const useReminderStore = create<ReminderStore>()(
 
       clearReminders: () => set({ reminders: {} }),
 
-      pruneReminders: (scheduledIds) => {
+      pruneReminders: (scheduledIds, snapshot) => {
         set((state) => {
           const scheduled = new Set(scheduledIds);
           const nextReminders: Record<string, ShowReminder> = {};
           let changed = false;
 
           for (const [itemId, reminder] of Object.entries(state.reminders)) {
-            if (scheduled.has(reminder.notificationId)) {
+            if (snapshot[itemId] !== reminder) {
               nextReminders[itemId] = reminder;
-            } else {
+              continue;
+            }
+            const ids = [reminder.notificationId, ...(reminder.previousNotificationIds ?? [])];
+            const active = ids.filter((id) => scheduled.has(id));
+            if (active.length === ids.length) nextReminders[itemId] = reminder;
+            else {
               changed = true;
+              if (active.length)
+                nextReminders[itemId] = {
+                  ...reminder,
+                  notificationId: active[0],
+                  previousNotificationIds: active.slice(1),
+                };
             }
           }
 

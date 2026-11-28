@@ -4,13 +4,12 @@ import { useCallback } from 'react';
 
 // ===== SEMANA 12 · INICIO =====
 import {
-  cancelScheduledNotification,
   scheduleCarteleraNotification,
-  scheduleShowReminder,
   type NotificationPermissionState,
 } from '../services/notifications';
 import { useNotificationStore, type ReceivedNotification } from '../stores/notificationStore';
 import { useReminderStore } from '../stores/reminderStore';
+import { cancelStoredReminder, scheduleStoredReminder } from '../services/showReminders';
 import type { Item, ReminderKind, ScheduleOutcome, ShowReminder } from '../types';
 
 export interface UseNotificationsResult {
@@ -56,7 +55,6 @@ export function useNotifications(): UseNotificationsResult {
   const clearError = useNotificationStore((state) => state.clearError);
 
   const reminders = useReminderStore((state) => state.reminders);
-  const saveReminder = useReminderStore((state) => state.saveReminder);
 
   const scheduleCartelera = useCallback(
     (play: Item, change: 'created' | 'updated'): Promise<ScheduleOutcome> =>
@@ -64,70 +62,10 @@ export function useNotifications(): UseNotificationsResult {
     [],
   );
 
-  const scheduleReminder = useCallback(
-    async (play: Item, kind: ReminderKind): Promise<ScheduleOutcome> => {
-      const previous = useReminderStore.getState().reminders[play.id];
-      const outcome = await scheduleShowReminder(play, kind);
-
-      if (outcome.ok) {
-        if (previous && previous.notificationId !== outcome.notificationId) {
-          await cancelScheduledNotification(previous.notificationId);
-        }
-
-        saveReminder({
-          itemId: play.id,
-          playName: play.name,
-          notificationId: outcome.notificationId,
-          scheduledAt: outcome.scheduledAt,
-          kind,
-        });
-      }
-
-      return outcome;
-    },
-    [saveReminder],
-  );
-
-  const cancelReminder = useCallback(async (itemId: string): Promise<boolean> => {
-    const current = useReminderStore.getState().reminders[itemId];
-
-    if (!current) {
-      return false;
-    }
-
-    const cancelled = await cancelScheduledNotification(current.notificationId);
-
-    if (cancelled) {
-      useReminderStore.getState().removeReminder(itemId);
-    }
-
-    return cancelled;
-  }, []);
-
   const cancelAllReminders = useCallback(async (): Promise<number> => {
-    const active = Object.values(useReminderStore.getState().reminders);
-
-    if (active.length === 0) {
-      return 0;
-    }
-
-    const results = await Promise.all(
-      active.map(async (reminder) => ({
-        itemId: reminder.itemId,
-        cancelled: await cancelScheduledNotification(reminder.notificationId),
-      })),
-    );
-
-    let removed = 0;
-
-    for (const result of results) {
-      if (result.cancelled) {
-        useReminderStore.getState().removeReminder(result.itemId);
-        removed += 1;
-      }
-    }
-
-    return removed;
+    const itemIds = Object.keys(useReminderStore.getState().reminders);
+    const results = await Promise.all(itemIds.map((itemId) => cancelStoredReminder(itemId)));
+    return results.filter(Boolean).length;
   }, []);
 
   return {
@@ -144,8 +82,8 @@ export function useNotifications(): UseNotificationsResult {
     registerForPush,
     openSystemSettings,
     scheduleCartelera,
-    scheduleReminder,
-    cancelReminder,
+    scheduleReminder: scheduleStoredReminder,
+    cancelReminder: cancelStoredReminder,
     cancelAllReminders,
     clearError,
   };

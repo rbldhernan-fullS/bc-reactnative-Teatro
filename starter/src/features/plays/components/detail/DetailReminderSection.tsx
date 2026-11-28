@@ -69,6 +69,7 @@ export function DetailReminderSection({
               void onCancel();
             }}
             accessibilityRole="button"
+            disabled={isScheduling}
             accessibilityLabel={`Cancelar el recordatorio de ${name}`}
           >
             <Ionicons name="notifications-off-outline" size={SIZES.iconSm} color={COLORS.accent} />

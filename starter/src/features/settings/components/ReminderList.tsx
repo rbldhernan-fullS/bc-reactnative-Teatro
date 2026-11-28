@@ -67,7 +67,11 @@ export function ReminderList({
                   {reminder.playName}
                 </Text>
                 <Text style={styles.reminderDate}>
-                  {reminder.kind === 'show' ? '2 h antes · ' : 'Prueba · '}
+                  {reminder.pendingCancellation
+                    ? 'Cancelación pendiente · '
+                    : reminder.kind === 'show'
+                      ? '2 h antes · '
+                      : 'Prueba · '}
                   {formatScheduleDate(reminder.scheduledAt)}
                 </Text>
               </View>

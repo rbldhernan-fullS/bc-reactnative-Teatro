@@ -141,6 +141,30 @@ export function selectSavedAccount(userId: number | null): void {
   void useSavedStore.persist.rehydrate();
 }
 
+export function reconcileSavedCatalog(ids: Set<string>): void {
+  const { savedIds } = useSavedStore.getState();
+  const remaining = savedIds.filter((id) => ids.has(id));
+  if (remaining.length !== savedIds.length) useSavedStore.setState({ savedIds: remaining });
+}
+
+export function removeDeletedFavorite(id: string): void {
+  const activeKey = useSavedStore.persist.getOptions().name;
+  const active = useSavedStore.getState();
+  if (active.savedIds.includes(id)) active.remove(id);
+
+  // Una cuenta que vuelva sin conexión también debe encontrar su lista actualizada.
+  for (const key of storage.getAllKeys()) {
+    if (key === activeKey || !key.startsWith(USER_PREFIX)) continue;
+    const record = savedStorage.getItem(key);
+    if (record?.state.savedIds.includes(id)) {
+      savedStorage.setItem(key, {
+        ...record,
+        state: { savedIds: record.state.savedIds.filter((savedId) => savedId !== id) },
+      });
+    }
+  }
+}
+
 export const selectSavedCount = (state: SavedState): number => state.savedIds.length;
 
 export const selectIsSaved =

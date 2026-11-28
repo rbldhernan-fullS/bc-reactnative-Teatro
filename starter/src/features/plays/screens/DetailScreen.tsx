@@ -178,14 +178,18 @@ export function DetailScreen(): React.JSX.Element {
 
   // ===== SEMANA 12 · INICIO =====
   async function handleDeletePlay(): Promise<void> {
-    if (reminder) {
-      await cancel();
-    }
-
     try {
-      await deletePlayMutation.mutateAsync(id);
-      notify('Obra eliminada', `"${name}" salió de la cartelera.`);
-      navigation.goBack();
+      const { cacheClean, reminderCancelled } = await deletePlayMutation.mutateAsync(id);
+      const messages = [`"${name}" salió de la cartelera.`];
+      if (!reminderCancelled)
+        messages.push('El recordatorio sigue pendiente. Reintenta su cancelación desde Ajustes.');
+      if (!cacheClean)
+        messages.push(
+          'No se pudo actualizar la copia sin conexión. Vuelve a cargar la cartelera con red.',
+        );
+      notify('Obra eliminada', messages.join(' '));
+      if (navigation.canGoBack()) navigation.goBack();
+      else navigation.navigate('HomeList');
     } catch (error) {
       notifyError('No se pudo eliminar la obra', getApiErrorMessage(error));
     }
@@ -226,7 +230,7 @@ export function DetailScreen(): React.JSX.Element {
           rating={rating}
           posterUri={posterUri}
           isSaved={isSaved}
-          hasLocalPoster={localPoster !== null}
+          hasLocalPoster={localPoster !== undefined}
           onToggleSave={() => toggleSaved(id)}
         />
 
@@ -250,7 +254,7 @@ export function DetailScreen(): React.JSX.Element {
             play={play}
             reminder={reminder}
             remindersEnabled={remindersEnabled}
-            isScheduling={isScheduling}
+            isScheduling={isScheduling || deletePlayMutation.isPending}
             onSchedule={schedule}
             onDemo={scheduleDemo}
             onCancel={cancel}
@@ -261,7 +265,7 @@ export function DetailScreen(): React.JSX.Element {
             name={name}
             genre={genre}
             synopsis={synopsis}
-            isDeleting={deletePlayMutation.isPending}
+            isDeleting={deletePlayMutation.isPending || isScheduling}
             onDelete={confirmDeletePlay}
           />
         </View>

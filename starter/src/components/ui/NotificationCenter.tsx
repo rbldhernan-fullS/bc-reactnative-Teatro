@@ -16,10 +16,11 @@ import { useReminderStore } from '../../stores/reminderStore';
 import { logger } from '../../utils/logger';
 
 async function reconcileReminders(): Promise<void> {
+  const snapshot = useReminderStore.getState().reminders;
   const scheduledIds = await getScheduledNotificationIds();
 
   if (scheduledIds) {
-    useReminderStore.getState().pruneReminders(scheduledIds);
+    useReminderStore.getState().pruneReminders(scheduledIds, snapshot);
   }
 }
 
