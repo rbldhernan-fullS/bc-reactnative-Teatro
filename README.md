@@ -65,7 +65,7 @@ pnpm api      # json-server en http://localhost:3001
 pnpm start    # Expo / Metro
 ```
 
-La API se sirve desde `api/db.json` en la raíz del repositorio y escucha en `0.0.0.0:3001` para que también sea accesible desde un celular en la misma red.
+La API se sirve desde `api/db.json` en la raíz del repositorio y escucha en `127.0.0.1:3001` por defecto. Para un celular en la misma red, iníciala con `pnpm api:lan`.
 
 ### 3. Celular físico
 
@@ -75,7 +75,7 @@ La app detecta automáticamente la IP del equipo que ejecuta Metro mediante `exp
 EXPO_PUBLIC_API_URL=http://192.168.1.50:3001
 ```
 
-> El firewall de Windows debe permitir conexiones al puerto `3001`.
+> En modo LAN, el firewall de Windows debe permitir conexiones al puerto `3001`.
 
 ### 4. Restaurar los datos de ejemplo
 
@@ -206,7 +206,7 @@ La app también corre en el navegador con `react-native-web` y Metro.
 
 ## Verificación web
 
-Desde `starter`, ejecuta `pnpm install --frozen-lockfile`, `pnpm verify` y `pnpm export:web`. Abre dos terminales para `pnpm api` y `pnpm web`. La API demo habilita CORS y escucha en `0.0.0.0:3001`. Una exportación destinada a ejecutarse en producción requiere la variable `EXPO_PUBLIC_API_URL` con la URL HTTPS antes de exportar.
+Desde `starter`, ejecuta `pnpm install --frozen-lockfile`, `pnpm verify` y `pnpm export:web`. Abre dos terminales para `pnpm api` y `pnpm web`. La API demo habilita CORS y escucha en `127.0.0.1:3001` por defecto. Una exportación destinada a ejecutarse en producción requiere la variable `EXPO_PUBLIC_API_URL` con la URL HTTPS antes de exportar.
 
 [Video de la semana](https://github.com/rbldhernan-fullS/bc-reactnative-Teatro/blob/main/docs/Week-05/video_week_05.mp4)
 

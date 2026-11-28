@@ -79,21 +79,21 @@ export function CreateScreen(): React.JSX.Element {
   function validate(): boolean {
     const nextErrors: FormErrors = {};
 
-    if (form.name.trim().length < 2) {
-      nextErrors.name = 'El título debe tener al menos 2 caracteres.';
+    if (form.name.trim().length < 2 || form.name.trim().length > 80) {
+      nextErrors.name = 'El título debe tener entre 2 y 80 caracteres.';
     }
 
-    if (form.subtitle.trim().length < 3) {
-      nextErrors.subtitle = 'Indica el director o la compañía teatral.';
+    if (form.subtitle.trim().length < 3 || form.subtitle.trim().length > 120) {
+      nextErrors.subtitle = 'Indica un director o compañía de 3 a 120 caracteres.';
     }
 
     const priceValue = Number(form.price);
-    if (form.price.trim().length === 0 || Number.isNaN(priceValue) || priceValue <= 0) {
-      nextErrors.price = 'El precio debe ser un número mayor que cero.';
+    if (!/^\d+$/.test(form.price.trim()) || priceValue <= 0 || priceValue > 1_000_000) {
+      nextErrors.price = 'El precio debe ser un entero entre 1 y 1.000.000 COP.';
     }
 
-    if (form.synopsis.trim().length < 20) {
-      nextErrors.synopsis = 'La sinopsis debe tener al menos 20 caracteres.';
+    if (form.synopsis.trim().length < 20 || form.synopsis.trim().length > 600) {
+      nextErrors.synopsis = 'La sinopsis debe tener entre 20 y 600 caracteres.';
     }
 
     setErrors(nextErrors);
