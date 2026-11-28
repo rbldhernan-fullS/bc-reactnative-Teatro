@@ -135,6 +135,8 @@ export async function configureNotificationChannel(): Promise<void> {
   }
 }
 
+const BOGOTA_UTC_OFFSET_HOURS = 5;
+
 export function getShowDate(play: Item): Date | null {
   const dateMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(play.date);
   const timeMatch = /^(\d{2}):(\d{2})$/.exec(play.time);
@@ -143,17 +145,29 @@ export function getShowDate(play: Item): Date | null {
     return null;
   }
 
-  const [, year, month, day] = dateMatch;
-  const [, hour, minute] = timeMatch;
-  const showDate = new Date(
-    Number(year),
-    Number(month) - 1,
-    Number(day),
-    Number(hour),
-    Number(minute),
-    0,
-    0,
-  );
+  const year = Number(dateMatch[1]);
+  const month = Number(dateMatch[2]);
+  const day = Number(dateMatch[3]);
+  const hour = Number(timeMatch[1]);
+  const minute = Number(timeMatch[2]);
+
+  if (month < 1 || month > 12 || day < 1 || day > 31 || hour > 23 || minute > 59) {
+    return null;
+  }
+
+  // Valida desbordamientos de calendario (p. ej. 2027-02-30) antes de aplicar UTC-5.
+  const calendarCheck = new Date(Date.UTC(year, month - 1, day));
+  if (
+    calendarCheck.getUTCFullYear() !== year ||
+    calendarCheck.getUTCMonth() !== month - 1 ||
+    calendarCheck.getUTCDate() !== day
+  ) {
+    return null;
+  }
+
+  // America/Bogota mantiene UTC-5 todo el año (sin horario de verano).
+  const utcMs = Date.UTC(year, month - 1, day, hour + BOGOTA_UTC_OFFSET_HOURS, minute, 0, 0);
+  const showDate = new Date(utcMs);
 
   return Number.isNaN(showDate.getTime()) ? null : showDate;
 }
@@ -175,10 +189,11 @@ export function formatScheduleDate(timestamp: number): string {
     return 'fecha inválida';
   }
 
-  const day = String(date.getDate()).padStart(2, '0');
-  const month = MONTHS_ES[date.getMonth()];
-  const hours = String(date.getHours()).padStart(2, '0');
-  const minutes = String(date.getMinutes()).padStart(2, '0');
+  const bogotaDate = new Date(date.getTime() - BOGOTA_UTC_OFFSET_HOURS * 60 * 60 * 1000);
+  const day = String(bogotaDate.getUTCDate()).padStart(2, '0');
+  const month = MONTHS_ES[bogotaDate.getUTCMonth()];
+  const hours = String(bogotaDate.getUTCHours()).padStart(2, '0');
+  const minutes = String(bogotaDate.getUTCMinutes()).padStart(2, '0');
 
   return `${day} ${month} · ${hours}:${minutes}`;
 }
