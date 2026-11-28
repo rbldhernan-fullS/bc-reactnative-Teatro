@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 // ===== SEMANA 05 · FIN =====
 // ===== SEMANA 03 · INICIO =====
 import { NavigationContainer } from '@react-navigation/native';
+import { linking } from './src/navigation/linking';
 // ===== SEMANA 03 · FIN =====
 // ===== SEMANA 01 · INICIO =====
 import { StatusBar } from 'expo-status-bar';
@@ -33,7 +34,7 @@ export default function App(): React.JSX.Element {
   return (
     <QueryClientProvider client={queryClient}>
       <SafeAreaProvider>
-        <NavigationContainer onStateChange={blurOnWebNavigation}>
+        <NavigationContainer linking={linking} onStateChange={blurOnWebNavigation}>
           <RootNavigator />
         </NavigationContainer>
         <StatusBar style="light" />
