@@ -53,7 +53,10 @@ export async function updatePlay({ id, ...payload }: UpdatePlayPayload): Promise
   return parsePlay(data);
 }
 
+// ===== SEMANA 05 · FIN =====
+
+// ===== SEMANA 12 · INICIO =====
 export async function deletePlay(id: string): Promise<void> {
   await playsClient.delete(`/plays/${id}`);
 }
-// ===== SEMANA 05 · FIN =====
+// ===== SEMANA 12 · FIN =====

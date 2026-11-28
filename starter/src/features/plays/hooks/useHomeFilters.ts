@@ -11,14 +11,14 @@ import type { Item, PlaysWithSource } from '../../../types';
 import { animateListLayout } from '../utils/listAnimation';
 // ===== SEMANA 09 · FIN =====
 
-// ===== SEMANA 04 · INICIO =====
+// ===== SEMANA 02 · INICIO =====
 function normalizeText(value: string): string {
   return value
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase();
 }
-// ===== SEMANA 04 · FIN =====
+// ===== SEMANA 02 · FIN =====
 
 export interface HomeFilters {
   query: string;
