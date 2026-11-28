@@ -1,0 +1,16 @@
+# Redirección de rutas de la aplicación Teatro Colón (exportación web estática)
+# Cada ruta profunda de la app debe servir index.html para que React Navigation
+# gestione el enrutado del lado del cliente al recargar o compartir una URL.
+#
+# Formato: origen destino código [condiciones]
+
+# Cartelera (raíz)
+/  /index.html  200
+
+# Fichas de obra y formularios
+/obra/*  /index.html  200
+
+# Pestañas de la app
+/guardados  /index.html  200
+/perfil  /index.html  200
+/ajustes  /index.html  200
