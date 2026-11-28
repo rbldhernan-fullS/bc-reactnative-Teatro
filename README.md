@@ -1,6 +1,6 @@
 # Teatro Colón · Cartelera teatral
 
-Proyecto de React Native organizado en doce ramas semanales. La app evoluciona desde una cartelera con datos locales hasta un club de socios con API, guardados, reserva de butacas, afiches y recordatorios.
+Proyecto de React Native organizado en doce ramas semanales. La app evoluciona desde una cartelera con datos locales hasta un club de socios con API, guardados, simulación local de reserva de butacas, afiches y recordatorios.
 
 La rama `main` reúne esta portada y el [índice de evidencias](docs/README.md). Cada rama `Week-NN` contiene su implementación, guía y criterios de esa entrega.
 
