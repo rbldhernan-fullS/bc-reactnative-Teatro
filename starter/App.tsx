@@ -18,9 +18,11 @@ import { RootNavigator } from './src/navigation/RootNavigator';
 export default function App(): React.JSX.Element {
   return (
     <SafeAreaProvider>
+      {/* ===== SEMANA 03 · INICIO ===== */}
       <NavigationContainer linking={linking} onStateChange={blurOnWebNavigation}>
         <RootNavigator />
       </NavigationContainer>
+      {/* ===== SEMANA 03 · FIN ===== */}
       <StatusBar style="light" />
     </SafeAreaProvider>
   );

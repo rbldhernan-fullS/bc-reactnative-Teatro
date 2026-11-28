@@ -32,3 +32,7 @@ Rutas desde `starter/`.
 | 04 | `src/stores/savedStore.ts`, `src/screens/SavedScreen.tsx`, `src/components/SaveButton.tsx` e integración de guardados en cartelera y detalle |
 
 [Ver el video de Semana 04](https://github.com/rbldhernan-fullS/bc-reactnative-Teatro/blob/main/docs/Week-04/video_week_04.mp4)
+
+## Alcance de Semana 04
+
+El producto de esta rama usa una lista de IDs en memoria con Zustand. La persistencia del producto aparece en Week-07. El Ejercicio 02 del bootcamp evalúa persistir con AsyncStorage por separado y requiere su propia evidencia. En los marcadores, Semana 02 identifica búsqueda y Semana 03 identifica navegación y limpieza del temporizador.

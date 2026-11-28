@@ -19,9 +19,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 // ===== SEMANA 03 · FIN =====
-// ===== SEMANA 04 · INICIO =====
+// ===== SEMANA 02 · INICIO =====
 import type { Item } from '../types';
-// ===== SEMANA 04 · FIN =====
+// ===== SEMANA 02 · FIN =====
 // ===== SEMANA 02 · INICIO =====
 import { ITEMS } from '../data/mockData';
 import { ItemCard } from '../components/ItemCard';
@@ -32,15 +32,15 @@ import { useSavedStore } from '../stores/savedStore';
 // ===== SEMANA 02 · INICIO =====
 import { COLORS, TYPOGRAPHY, SPACING, RADIUS } from '../theme';
 // ===== SEMANA 02 · FIN =====
-// ===== SEMANA 04 · INICIO =====
+// ===== SEMANA 03 · INICIO =====
 import type { HomeStackParamList } from '../navigation/types';
-// ===== SEMANA 04 · FIN =====
+// ===== SEMANA 03 · FIN =====
 
 // ===== SEMANA 03 · INICIO =====
 type HomeScreenNavProp = NativeStackNavigationProp<HomeStackParamList, 'HomeList'>;
 // ===== SEMANA 03 · FIN =====
 
-// ===== SEMANA 04 · INICIO =====
+// ===== SEMANA 02 · INICIO =====
 const DOMAIN_TITLE = 'Teatro Colón';
 const DOMAIN_SUBTITLE = 'Cartelera oficial de la temporada';
 
@@ -50,7 +50,7 @@ function normalizeText(value: string): string {
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase();
 }
-// ===== SEMANA 04 · FIN =====
+// ===== SEMANA 02 · FIN =====
 
 // ===== SEMANA 01 · INICIO =====
 export function HomeScreen(): React.JSX.Element {
@@ -68,9 +68,9 @@ export function HomeScreen(): React.JSX.Element {
   const searchInputRef = useRef<TextInput>(null);
   // ===== SEMANA 02 · FIN =====
 
-  // ===== SEMANA 04 · INICIO =====
+  // ===== SEMANA 03 · INICIO =====
   const refreshTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  // ===== SEMANA 04 · FIN =====
+  // ===== SEMANA 03 · FIN =====
 
   // ===== SEMANA 02 · INICIO =====
   const [query, setQuery] = useState<string>('');
@@ -80,7 +80,7 @@ export function HomeScreen(): React.JSX.Element {
   const [refreshing, setRefreshing] = useState<boolean>(false);
   // ===== SEMANA 03 · FIN =====
 
-  // ===== SEMANA 04 · INICIO =====
+  // ===== SEMANA 03 · INICIO =====
   useEffect(() => {
     return () => {
       if (refreshTimeoutRef.current) {
@@ -88,7 +88,7 @@ export function HomeScreen(): React.JSX.Element {
       }
     };
   }, []);
-  // ===== SEMANA 04 · FIN =====
+  // ===== SEMANA 03 · FIN =====
 
   // ===== SEMANA 03 · INICIO =====
   const handleItemPress = useCallback(
@@ -104,22 +104,25 @@ export function HomeScreen(): React.JSX.Element {
 
   // ===== SEMANA 02 · INICIO =====
   const filteredItems = useMemo(() => {
-    // ===== SEMANA 04 · INICIO =====
+    // ===== SEMANA 02 · INICIO =====
     const cleanQuery = normalizeText(query.trim());
-    // ===== SEMANA 04 · FIN =====
+    // ===== SEMANA 02 · FIN =====
     if (!cleanQuery) {
       return ITEMS;
     }
 
-    // ===== SEMANA 04 · INICIO =====
+    // ===== SEMANA 02 · INICIO =====
     return ITEMS.filter((item) =>
       [item.name, item.subtitle, item.genre, item.hall].some((field) =>
         normalizeText(field).includes(cleanQuery),
       ),
     );
-    // ===== SEMANA 04 · FIN =====
+    // ===== SEMANA 02 · FIN =====
   }, [query]);
 
+  // ===== SEMANA 02 · FIN =====
+
+  // ===== SEMANA 03 · INICIO =====
   const onRefresh = useCallback(() => {
     setRefreshing(true);
     refreshTimeoutRef.current = setTimeout(() => {
@@ -127,6 +130,9 @@ export function HomeScreen(): React.JSX.Element {
     }, 800);
   }, []);
 
+  // ===== SEMANA 03 · FIN =====
+
+  // ===== SEMANA 04 · INICIO =====
   const renderItem: ListRenderItem<Item> = useCallback(
     ({ item }) => (
       <ItemCard
@@ -139,6 +145,9 @@ export function HomeScreen(): React.JSX.Element {
     [handleItemPress, savedIds, toggleItem],
   );
 
+  // ===== SEMANA 04 · FIN =====
+
+  // ===== SEMANA 02 · INICIO =====
   const renderSeparator = useCallback(() => <View style={styles.separator} />, []);
   // ===== SEMANA 02 · FIN =====
 

@@ -1,6 +1,6 @@
-// ===== SEMANA 04 · INICIO =====
+// ===== SEMANA 02 · INICIO =====
 import type { Item } from '../types';
-// ===== SEMANA 04 · FIN =====
+// ===== SEMANA 02 · FIN =====
 
 // ===== SEMANA 01 · INICIO =====
 export const ITEMS: Item[] = [
