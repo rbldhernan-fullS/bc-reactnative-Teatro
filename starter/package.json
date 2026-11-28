@@ -7,7 +7,8 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "api": "json-server --watch ../api/db.json --port 3001 --host 0.0.0.0",
+    "api": "json-server --watch ../api/db.json --port 3001 --host 127.0.0.1",
+    "api:lan": "json-server --watch ../api/db.json --port 3001 --host 0.0.0.0",
     "dev": "concurrently -n api,expo -c yellow,cyan \"pnpm api\" \"pnpm start\"",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
@@ -18,7 +19,7 @@
     "export:web": "expo export --platform web"
   },
   "dependencies": {
-    "@expo/metro-runtime": "57.0.17",
+    "@expo/metro-runtime": "57.0.19",
     "@expo/vector-icons": "15.1.1",
     "@hookform/resolvers": "5.4.0",
     "@react-navigation/bottom-tabs": "7.21.0",
@@ -26,8 +27,8 @@
     "@react-navigation/native-stack": "7.21.0",
     "@tanstack/react-query": "5.105.0",
     "axios": "1.21.0",
-    "expo": "57.0.31",
-    "expo-constants": "57.0.22",
+    "expo": "57.0.34",
+    "expo-constants": "57.0.25",
     "expo-status-bar": "57.0.1",
     "react": "19.2.3",
     "react-dom": "19.2.3",
@@ -36,7 +37,7 @@
     "react-native-safe-area-context": "5.7.0",
     "react-native-screens": "4.26.2",
     "react-native-web": "0.21.4",
-    "zod": "4.6.6",
+    "zod": "4.6.7",
     "zustand": "5.0.16"
   },
   "devDependencies": {
