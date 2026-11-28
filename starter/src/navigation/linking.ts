@@ -26,6 +26,7 @@ export const linking: LinkingOptions<RootTabParamList> = {
   config: {
     screens: {
       Home: {
+        initialRouteName: 'HomeList',
         screens: {
           HomeList: '',
           Create: 'obra/nueva',
