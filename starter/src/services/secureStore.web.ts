@@ -1,42 +1,33 @@
 // ===== SEMANA 07 · INICIO =====
-import { logger } from '../utils/logger';
-
 const PREFIX = 'teatro-secure:';
 
-function getLocalStorage(): Storage | null {
-  try {
-    return globalThis.localStorage ?? null;
-  } catch {
-    return null;
+function requireLocalStorage(): Storage {
+  const storage = globalThis.localStorage ?? null;
+
+  if (!storage) {
+    throw new Error('El almacenamiento local del navegador no está disponible.');
   }
+
+  return storage;
 }
 
 export async function isAvailableAsync(): Promise<boolean> {
-  return getLocalStorage() !== null;
+  try {
+    return globalThis.localStorage !== undefined && globalThis.localStorage !== null;
+  } catch {
+    return false;
+  }
 }
 
 export async function getItemAsync(key: string): Promise<string | null> {
-  try {
-    return getLocalStorage()?.getItem(PREFIX + key) ?? null;
-  } catch {
-    return null;
-  }
+  return requireLocalStorage().getItem(PREFIX + key);
 }
 
 export async function setItemAsync(key: string, value: string): Promise<void> {
-  try {
-    getLocalStorage()?.setItem(PREFIX + key, value);
-  } catch (error) {
-    // Cuota llena o almacenamiento bloqueado: la sesión sigue en memoria.
-    logger.debug('No se pudo guardar el valor seguro', key, error);
-  }
+  requireLocalStorage().setItem(PREFIX + key, value);
 }
 
 export async function deleteItemAsync(key: string): Promise<void> {
-  try {
-    getLocalStorage()?.removeItem(PREFIX + key);
-  } catch (error) {
-    logger.debug('No se pudo borrar el valor seguro', key, error);
-  }
+  requireLocalStorage().removeItem(PREFIX + key);
 }
 // ===== SEMANA 07 · FIN =====
