@@ -306,3 +306,9 @@ Rutas desde `starter/`.
 | 06 | `src/schemas/playSchema.ts`, `src/components/PlayForm.tsx`, `src/screens/EditScreen.tsx` |
 | 07 | `src/storage/`, `src/hooks/usePreferences.ts`, `src/screens/SettingsScreen.tsx` |
 | 08 | `src/stores/authStore.ts`, `src/services/authClient.ts`, `src/schemas/authSchema.ts` |
+
+## Alcance de la API de demostración
+
+Desde `starter`, `pnpm api` escucha en `127.0.0.1:3001`. Usa `pnpm api:lan` en una red de confianza cuando necesites acceder desde otro equipo y define `EXPO_PUBLIC_API_URL=http://IP-DEL-EQUIPO:3001` en el cliente de desarrollo. La exportación requiere una URL HTTPS. `EXPO_PUBLIC_*` es visible en el cliente.
+
+`json-server` usa datos ficticios y admite escrituras en la instancia local. En las ramas con socios, DummyJSON controla la sesión de la interfaz. El servidor de cartelera carece de autenticación y autorización propias. Usa una base de pruebas para crear, editar o borrar y mantén la API en loopback durante QA local.
