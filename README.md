@@ -180,7 +180,7 @@ Para un celular físico, crea `starter/.env` desde `.env.example`:
 EXPO_PUBLIC_API_URL=http://192.168.1.50:3001
 ```
 
-> El firewall de Windows debe permitir el puerto `3001`. Para restaurar la semilla: `git checkout -- api/db.json`.
+> En modo LAN, el firewall de Windows debe permitir el puerto `3001`. Trabaja con una copia desechable de la semilla para estas pruebas.
 
 ---
 
@@ -286,7 +286,7 @@ se sustituyen por implementaciones web mediante archivos `.web.ts`: **MMKV** y *
 
 ## Verificación web
 
-Desde `starter`, ejecuta `pnpm install --frozen-lockfile`, `pnpm verify` y `pnpm export:web`. Abre dos terminales para `pnpm api` y `pnpm web`. La API demo habilita CORS y escucha en `0.0.0.0:3001`. Una exportación destinada a ejecutarse en producción requiere la variable `EXPO_PUBLIC_API_URL` con la URL HTTPS antes de exportar.
+Desde `starter`, ejecuta `pnpm install --frozen-lockfile`, `pnpm verify` y `pnpm export:web`. Abre dos terminales para `pnpm api` y `pnpm web`. La API demo habilita CORS y escucha en `127.0.0.1:3001` por defecto. Una exportación destinada a ejecutarse en producción requiere la variable `EXPO_PUBLIC_API_URL` con la URL HTTPS antes de exportar.
 
 En web el sustituto de SecureStore usa localStorage en claro. Usa solo datos de demostración.
 

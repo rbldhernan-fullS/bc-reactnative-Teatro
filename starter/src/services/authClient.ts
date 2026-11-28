@@ -5,7 +5,7 @@ import type { InternalAxiosRequestConfig } from 'axios';
 
 // ===== SEMANA 08 · INICIO =====
 import type { AuthTokens } from '../types';
-import { clearTokens, getAccessToken, getRefreshToken, saveTokens } from './tokenService';
+import { getAccessToken, getRefreshToken, saveTokens } from './tokenService';
 
 export const AUTH_BASE_URL = 'https://dummyjson.com';
 
@@ -23,100 +23,95 @@ export const authClient = axios.create({
 });
 
 type TokenRefreshListener = (tokens: AuthTokens) => void;
-type AuthFailureListener = () => void;
-
-let tokenRefreshListener: TokenRefreshListener | null = null;
-let authFailureListener: AuthFailureListener | null = null;
-
-export function setTokenRefreshListener(listener: TokenRefreshListener | null): void {
-  tokenRefreshListener = listener;
-}
-
-export function setAuthFailureListener(listener: AuthFailureListener | null): void {
-  authFailureListener = listener;
-}
-
+let listener: TokenRefreshListener | null = null;
+let version = 0;
 let activeRefresh: Promise<AuthTokens> | null = null;
 
-async function performRefresh(): Promise<AuthTokens> {
-  const refreshToken = await getRefreshToken();
+export function getSessionVersion(): number {
+  return version;
+}
 
-  if (!refreshToken) {
-    throw new Error('No hay refresh token guardado.');
+export function beginSessionChange(): number {
+  activeRefresh = null;
+  return ++version;
+}
+
+export function setTokenRefreshListener(callback: TokenRefreshListener): void {
+  listener = callback;
+}
+
+class RejectedRenewal extends Error {}
+
+export function isUnauthorizedError(error: unknown): boolean {
+  const status = axios.isAxiosError(error) ? error.response?.status : undefined;
+  return error instanceof RejectedRenewal || status === 401 || status === 403;
+}
+
+async function performRefresh(origin: number): Promise<AuthTokens> {
+  const refreshToken = await getRefreshToken();
+  if (!refreshToken) throw new RejectedRenewal('Falta la credencial de renovación.');
+
+  let tokens: AuthTokens;
+  try {
+    const { data } = await authClient.post<AuthTokens>('/auth/refresh', {
+      refreshToken,
+      expiresInMins: 30,
+    });
+    tokens = data;
+  } catch (error) {
+    if (axios.isAxiosError(error) && error.response?.status === 400) {
+      throw new RejectedRenewal('Credencial de renovación rechazada.');
+    }
+    throw error;
   }
 
-  const { data } = await authClient.post<AuthTokens>('/auth/refresh', {
-    refreshToken,
-    expiresInMins: 30,
-  });
-
-  if ((await getRefreshToken()) !== refreshToken) throw new Error('La sesión cambió.');
-  await saveTokens(data);
-  tokenRefreshListener?.(data);
-
-  return data;
+  if ((await getRefreshToken()) !== refreshToken || origin !== version) {
+    throw new Error('La sesión cambió durante la renovación.');
+  }
+  await saveTokens(tokens);
+  if (origin !== version) throw new Error('La sesión cambió durante la renovación.');
+  listener?.(tokens);
+  return tokens;
 }
 
 export function refreshAuthTokens(): Promise<AuthTokens> {
-  if (!activeRefresh) {
-    activeRefresh = performRefresh().finally(() => {
-      activeRefresh = null;
-    });
-  }
-
+  const origin = version;
+  activeRefresh ??= performRefresh(origin).finally(() => {
+    if (origin === version) activeRefresh = null;
+  });
   return activeRefresh;
 }
 
-interface RetryableRequestConfig extends InternalAxiosRequestConfig {
-  _retry?: boolean;
+interface SessionRequest extends InternalAxiosRequestConfig {
+  sessionVersion?: number;
+  retried?: boolean;
 }
 
-authClient.interceptors.request.use(async (config) => {
+authClient.interceptors.request.use(async (config: SessionRequest) => {
   if (config.url !== '/auth/me') return config;
-  const accessToken = await getAccessToken();
-
-  if (accessToken) {
-    config.headers.set('Authorization', `Bearer ${accessToken}`);
-  }
-
+  config.sessionVersion ??= version;
+  const tokens = await getAccessToken();
+  if (config.sessionVersion !== version) throw new Error('La sesión cambió durante la petición.');
+  if (tokens) config.headers.set('Authorization', 'Bearer ' + tokens);
   return config;
 });
 
 authClient.interceptors.response.use(
   (response) => response,
   async (error: unknown) => {
-    if (!axios.isAxiosError(error)) {
-      return Promise.reject(error);
-    }
-
-    const originalRequest = error.config as RetryableRequestConfig | undefined;
-
+    if (!axios.isAxiosError(error)) throw error;
+    const request = error.config as SessionRequest | undefined;
     if (
       error.response?.status !== 401 ||
-      originalRequest?.url !== '/auth/me' ||
-      originalRequest._retry
-    ) {
-      return Promise.reject(error);
-    }
+      request?.url !== '/auth/me' ||
+      request.retried ||
+      request.sessionVersion !== version
+    )
+      throw error;
 
-    originalRequest._retry = true;
-
-    try {
-      const tokens = await refreshAuthTokens();
-      originalRequest.headers.set('Authorization', `Bearer ${tokens.accessToken}`);
-
-      return await authClient(originalRequest);
-    } catch (refreshError) {
-      try {
-        await clearTokens();
-      } catch {
-        // La sesión en memoria también se limpia si falla el almacenamiento.
-      }
-
-      authFailureListener?.();
-
-      return Promise.reject(refreshError);
-    }
+    request.retried = true;
+    await refreshAuthTokens();
+    return authClient(request);
   },
 );
 // ===== SEMANA 08 · FIN =====
