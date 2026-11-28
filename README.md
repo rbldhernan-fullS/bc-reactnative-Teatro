@@ -92,7 +92,7 @@ Para un celular físico, crea `starter/.env` desde `.env.example`:
 EXPO_PUBLIC_API_URL=http://192.168.1.50:3001
 ```
 
-> Para el emulador de Android la URL del host es `http://10.0.2.2:3001`. El firewall de Windows debe permitir el puerto `3001`.
+> Para el emulador de Android la URL del host es `http://10.0.2.2:3001`. En modo LAN, el firewall de Windows debe permitir el puerto `3001`.
 
 ---
 

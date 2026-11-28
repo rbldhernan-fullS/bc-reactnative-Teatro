@@ -1,7 +1,7 @@
 import { blurOnWebNavigation } from './src/navigation/useWebFocusFix';
 // ===== SEMANA 01 · INICIO =====
 import React, { useEffect } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 // ===== SEMANA 01 · FIN =====
 // ===== SEMANA 05 · INICIO =====
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -39,10 +39,27 @@ const queryClient = new QueryClient({
 function BootstrapGate(): React.JSX.Element {
   const isBootstrapping = useAuthStore((state) => state.isBootstrapping);
   const bootstrap = useAuthStore((state) => state.bootstrap);
+  const restoreError = useAuthStore((state) => state.restoreError);
+  const [retrying, setRetrying] = React.useState(false);
 
   useEffect(() => {
-    void bootstrap();
+    let active = true;
+    void Promise.resolve(useAuthStore.persist.rehydrate()).finally(() => {
+      if (active) void bootstrap();
+    });
+    return () => {
+      active = false;
+    };
   }, [bootstrap]);
+
+  async function retrySession(): Promise<void> {
+    setRetrying(true);
+    try {
+      await bootstrap();
+    } finally {
+      setRetrying(false);
+    }
+  }
 
   if (isBootstrapping) {
     return (
@@ -56,9 +73,31 @@ function BootstrapGate(): React.JSX.Element {
   }
 
   return (
-    <NavigationContainer linking={linking} ref={navigationRef} onStateChange={blurOnWebNavigation}>
-      <RootNavigator />
-    </NavigationContainer>
+    <>
+      {restoreError && (
+        <View style={styles.retryBanner}>
+          <Text accessibilityLiveRegion="polite" style={styles.retryMessage}>
+            {restoreError}
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            disabled={retrying}
+            onPress={() => void retrySession()}
+          >
+            <Text style={styles.retryAction}>
+              {retrying ? 'Reintentando…' : 'Reintentar sesión'}
+            </Text>
+          </Pressable>
+        </View>
+      )}
+      <NavigationContainer
+        linking={linking}
+        ref={navigationRef}
+        onStateChange={blurOnWebNavigation}
+      >
+        <RootNavigator />
+      </NavigationContainer>
+    </>
   );
 }
 // ===== SEMANA 08 · FIN =====
@@ -80,6 +119,10 @@ export default function App(): React.JSX.Element {
 
 // ===== SEMANA 08 · INICIO =====
 const styles = StyleSheet.create({
+  retryBanner: { backgroundColor: COLORS.surface, padding: SPACING.md, gap: SPACING.xs },
+  retryMessage: { color: COLORS.textPrimary },
+  retryAction: { color: COLORS.accent, fontWeight: TYPOGRAPHY.weight.bold },
+
   splash: {
     flex: 1,
     alignItems: 'center',

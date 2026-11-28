@@ -1,6 +1,7 @@
 // ===== SEMANA 06 · INICIO =====
 import { z } from 'zod';
 import { THEATRE_GENRES, THEATRE_HALLS } from '../types';
+import { getHallCapacity } from '../utils/theatre';
 import type { CreatePlayPayload, Item, UpdatePlayPayload } from '../types';
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
@@ -19,7 +20,27 @@ function isValidCalendarDate(value: string): boolean {
   );
 }
 
-export const playSchema = z.strictObject({
+const priceSchema = z
+  .number()
+  .int()
+  .positive('El precio debe ser mayor que cero.')
+  .max(1_000_000, 'El precio no puede superar 1.000.000 COP.');
+const seatsSchema = z.number().int().min(0, 'El aforo no puede ser negativo.');
+const ratingSchema = z
+  .number()
+  .min(0, 'La calificación mínima es 0.')
+  .max(5, 'La calificación máxima es 5.');
+
+function numericInput(required: string) {
+  return z
+    .string()
+    .trim()
+    .min(1, required)
+    .pipe(z.string().regex(/^-?\d+(?:\.\d+)?$/, 'Ingresa un número válido.'))
+    .transform(Number);
+}
+
+const playFields = {
   name: z
     .string()
     .trim()
@@ -47,33 +68,64 @@ export const playSchema = z.strictObject({
 
   time: z.string().regex(TIME_PATTERN, 'Usa el formato HH:MM (24 horas).'),
 
-  price: z.coerce
-    .number({ error: 'El precio debe ser un número.' })
-    .int('El precio debe ser un entero.')
-    .positive('El precio debe ser mayor que cero.')
-    .max(1_000_000, 'El precio no puede superar 1.000.000 COP.'),
+  duration: z
+    .string()
+    .trim()
+    .regex(DURATION_PATTERN, 'Usa el formato "120 min".')
+    .refine((value) => Number.parseInt(value, 10) > 0, 'La duración debe ser mayor que cero.'),
 
-  duration: z.string().trim().regex(DURATION_PATTERN, 'Usa el formato "120 min".'),
-
-  availableSeats: z.coerce
-    .number({ error: 'El aforo debe ser un número.' })
-    .int('El aforo debe ser un entero.')
-    .min(0, 'El aforo no puede ser negativo.')
-    .max(500, 'El aforo no puede superar 500 butacas.'),
-
-  rating: z.coerce
-    .number({ error: 'La calificación debe ser un número.' })
-    .min(0, 'La calificación mínima es 0.')
-    .max(5, 'La calificación máxima es 5.'),
-
-  imageUri: z.string().trim().url('Ingresa una URL válida para el afiche.'),
+  imageUri: z
+    .string()
+    .trim()
+    .max(2048, 'La URL no puede superar 2048 caracteres.')
+    .pipe(z.url({ protocol: /^https?$/, error: 'Ingresa una URL HTTP o HTTPS para el afiche.' })),
 
   synopsis: z
     .string()
     .trim()
     .min(20, 'La sinopsis debe tener al menos 20 caracteres.')
     .max(600, 'La sinopsis no puede superar 600 caracteres.'),
-});
+};
+
+function validateCapacity(data: Pick<Item, 'hall' | 'availableSeats'>, ctx: z.RefinementCtx) {
+  const capacity = getHallCapacity(data.hall);
+  if (data.availableSeats > capacity) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.too_big,
+      type: 'number',
+      maximum: capacity,
+      inclusive: true,
+      origin: 'number',
+      path: ['availableSeats'],
+      message: `La sala "${data.hall}" tiene capacidad para ${capacity} butacas como máximo.`,
+    });
+  }
+}
+
+export const playSchema = z
+  .object({
+    ...playFields,
+    price: numericInput('El precio es obligatorio.').pipe(priceSchema),
+    availableSeats: numericInput('El aforo es obligatorio.').pipe(seatsSchema),
+    rating: numericInput('La calificación es obligatoria.').pipe(ratingSchema),
+  })
+  .superRefine(validateCapacity);
+
+// Las versiones anteriores de la API pueden enviar identificadores numéricos
+// y números representados como texto. Los vacíos siguen siendo inválidos.
+function storedNumber(schema: z.ZodNumber) {
+  return z.union([z.number(), numericInput('Ingresa un número.')]).pipe(schema);
+}
+
+export const storedPlaySchema = z
+  .object({
+    ...playFields,
+    id: z.union([z.string().trim().min(1), z.number().int()]).transform(String),
+    price: storedNumber(priceSchema),
+    availableSeats: storedNumber(seatsSchema),
+    rating: storedNumber(ratingSchema),
+  })
+  .superRefine(validateCapacity);
 
 export type PlayFormInput = z.input<typeof playSchema>;
 

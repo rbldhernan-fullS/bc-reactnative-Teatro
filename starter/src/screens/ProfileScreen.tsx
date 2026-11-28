@@ -1,4 +1,4 @@
-import { confirm } from '../platform/notify';
+import { confirm, notifyError } from '../platform/notify';
 // ===== SEMANA 01 · INICIO =====
 import React, { useCallback } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -45,8 +45,16 @@ export function ProfileScreen(): React.JSX.Element {
         confirmText: 'Salir',
         destructive: true,
       })
-    )
-      await logout();
+    ) {
+      try {
+        await logout();
+      } catch {
+        notifyError(
+          'No se pudo cerrar la sesión',
+          'Recupera el acceso al almacenamiento y vuelve a intentar.',
+        );
+      }
+    }
   }, [logout]);
 
   return (
