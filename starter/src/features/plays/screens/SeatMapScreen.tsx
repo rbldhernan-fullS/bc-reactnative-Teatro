@@ -18,6 +18,7 @@ import { SeatMapStates } from '../components/seatmap/SeatMapStates';
 import { MAX_SEATS_PER_BOOKING, getSeatMapMetrics } from '../components/seatmap/layout';
 import { styles } from '../components/seatmap/seatmapStyles';
 import { notify } from '../../../platform/notify';
+import { selectConfirmedSeats, useSeatBookingStore } from '../../../stores/seatBookingStore';
 // ===== SEMANA 10 · FIN =====
 // ===== SEMANA 05 · INICIO =====
 import { usePlayById } from '../hooks/usePlays';
@@ -44,10 +45,21 @@ export function SeatMapScreen(): React.JSX.Element {
 
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const dragEndedAt = useRef(0);
+  const confirmedIds = useSeatBookingStore(selectConfirmedSeats(id));
+  const confirmSeats = useSeatBookingStore((state) => state.confirmSeats);
+  const confirmedIdSet = useMemo(() => new Set(confirmedIds), [confirmedIds]);
 
   const hall = item?.hall ?? 'Sala Principal';
   const layout = HALL_LAYOUT[hall];
-  const seats = useMemo(() => (item ? buildSeatMap(item) : []), [item]);
+  const seats = useMemo(() => {
+    if (!item) {
+      return [];
+    }
+
+    return buildSeatMap(item).map((seat) =>
+      confirmedIdSet.has(seat.id) ? { ...seat, status: 'occupied' as const } : seat,
+    );
+  }, [confirmedIdSet, item]);
   const selectedIdSet = useMemo(() => new Set(selectedIds), [selectedIds]);
 
   const rows = useMemo(() => {
@@ -73,7 +85,7 @@ export function SeatMapScreen(): React.JSX.Element {
 
   const handleSeatPress = useCallback(
     (seat: Seat): void => {
-      if (seat.status === 'occupied') {
+      if (seat.status === 'occupied' || confirmedIdSet.has(seat.id)) {
         return;
       }
 
@@ -99,7 +111,7 @@ export function SeatMapScreen(): React.JSX.Element {
           : [...current, seat.id],
       );
     },
-    [selectedIdSet, selectedIds.length],
+    [confirmedIdSet, selectedIdSet, selectedIds.length],
   );
 
   const handleConfirm = useCallback((): void => {
@@ -110,12 +122,13 @@ export function SeatMapScreen(): React.JSX.Element {
     const total = selectedIds.length * item.price;
     const seatLabel = selectedIds.length === 1 ? 'butaca' : 'butacas';
 
+    confirmSeats(item.id, selectedIds);
     notify(
-      'Reserva confirmada',
-      `${selectedIds.length} ${seatLabel} para "${item.name}"\n${item.hall} · ${item.date} · ${item.time}\nTotal: $${total.toLocaleString('es-CO')} COP`,
+      'Simulación de reserva confirmada',
+      `${selectedIds.length} ${seatLabel} (${selectedIds.join(', ')}) para "${item.name}"\n${item.hall} · ${item.date} · ${item.time}\nTotal estimado: $${total.toLocaleString('es-CO')} COP\n\nSimulación local de reserva: no se realiza ningún cobro ni se registra en servidor.`,
     );
     setSelectedIds([]);
-  }, [item, selectedIds]);
+  }, [confirmSeats, item, selectedIds]);
   // ===== SEMANA 10 · FIN =====
 
   // ===== SEMANA 05 · INICIO =====
@@ -141,6 +154,7 @@ export function SeatMapScreen(): React.JSX.Element {
   // ===== SEMANA 10 · INICIO =====
   const total = selectedIds.length * item.price;
   const capacity = getHallCapacity(item.hall);
+  const simulatedAvailableSeats = Math.max(0, item.availableSeats - confirmedIds.length);
   const aisleNumber = Math.ceil(layout.seatsPerRow / 2) + 1;
 
   return (
@@ -151,7 +165,7 @@ export function SeatMapScreen(): React.JSX.Element {
           {item.hall} · {item.date} · {item.time}
         </Text>
         <Text style={styles.availability}>
-          {item.availableSeats} de {capacity} butacas disponibles
+          {simulatedAvailableSeats} de {capacity} butacas disponibles (simulación local)
         </Text>
       </View>
 

@@ -24,7 +24,7 @@ export function BookingSummary({
     <View style={[styles.bottomBar, { paddingBottom: SPACING.md + bottomInset }]}>
       <View style={styles.summary}>
         <Text style={styles.summaryLabel}>
-          {selectedCount} {selectedCount === 1 ? 'butaca' : 'butacas'}
+          Simulación · {selectedCount} {selectedCount === 1 ? 'butaca' : 'butacas'}
         </Text>
         <Text style={styles.summaryTotal}>
           ${total.toLocaleString('es-CO')} <Text style={styles.summaryCurrency}>COP</Text>
@@ -32,10 +32,10 @@ export function BookingSummary({
       </View>
 
       <AnimatedButton
-        label="Confirmar"
+        label="Simular reserva"
         onPress={onConfirm}
         disabled={selectedCount === 0}
-        accessibilityLabel="Confirmar la reserva de butacas"
+        accessibilityLabel="Confirmar simulación de reserva de butacas"
       />
     </View>
   );
