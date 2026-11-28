@@ -59,5 +59,6 @@ export type PlaysSource = 'network' | 'cache';
 export interface PlaysWithSource {
   plays: Item[];
   source: PlaysSource;
+  incomplete?: boolean;
 }
 // ===== SEMANA 07 · FIN =====
