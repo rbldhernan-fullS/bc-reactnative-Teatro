@@ -86,7 +86,8 @@ export function CreateScreen(): React.JSX.Element {
       // ===== SEMANA 12 · FIN =====
 
       // ===== SEMANA 06 · INICIO =====
-      navigation.goBack();
+      if (navigation.canGoBack()) navigation.goBack();
+      else navigation.navigate('HomeList');
       // ===== SEMANA 06 · FIN =====
     } catch (error) {
       // El formulario ya muestra el error de la mutación; aquí solo se registra.

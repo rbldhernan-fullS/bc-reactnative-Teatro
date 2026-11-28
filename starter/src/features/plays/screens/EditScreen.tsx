@@ -101,7 +101,8 @@ export function EditScreen(): React.JSX.Element {
       }
       // ===== SEMANA 12 · FIN =====
 
-      navigation.goBack();
+      if (navigation.canGoBack()) navigation.goBack();
+      else navigation.navigate('HomeDetail', { id: updated.id, name: updated.name });
     } catch (error) {
       // El formulario ya muestra el error de la mutación; aquí solo se registra.
       logger.warn('No se pudo actualizar la obra', error);
