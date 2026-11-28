@@ -21,6 +21,7 @@ import {
   setTokenRefreshListener,
 } from '../services/authApi';
 import { clearTokens, getAccessToken, getRefreshToken, saveTokens } from '../services/tokenService';
+import { selectSavedAccount } from './savedStore';
 import { logger } from '../utils/logger';
 import type { AuthUser, LoginCredentials, RegisterData } from '../types';
 
@@ -226,6 +227,12 @@ export const useAuthStore = create<AuthState>()(
     },
   ),
 );
+
+useAuthStore.subscribe((state, previous) => {
+  const owner = state.isAuthenticated ? (state.user?.id ?? null) : null;
+  const previousOwner = previous.isAuthenticated ? (previous.user?.id ?? null) : null;
+  if (owner !== previousOwner) selectSavedAccount(owner);
+});
 
 setTokenRefreshListener((tokens) => {
   useAuthStore.setState({ accessToken: tokens.accessToken });

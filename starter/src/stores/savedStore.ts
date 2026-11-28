@@ -1,7 +1,7 @@
 // ===== SEMANA 04 · INICIO =====
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { PersistStorage, StorageValue } from 'zustand/middleware';
+import type { StorageValue } from 'zustand/middleware';
 
 import { storage } from '../storage/mmkv';
 
@@ -21,7 +21,9 @@ interface PersistedSavedState {
   savedIds: string[];
 }
 
-const SAVED_STORAGE_KEY = 'teatro-saved';
+// La clave anterior, teatro-saved, se conserva aparte: sus IDs no tienen propietario.
+const USER_PREFIX = 'teatro-saved:socio:';
+const SIGNED_OUT = 'teatro-saved:sin-sesion';
 const SAVED_STORAGE_VERSION = 1;
 
 /**
@@ -32,9 +34,9 @@ const SAVED_STORAGE_VERSION = 1;
  * ambas plataformas. `JSON.parse` va protegido: un valor corrupto se descarta
  * y el store arranca vacío en lugar de romper el arranque.
  */
-const savedStorage: PersistStorage<PersistedSavedState> = {
-  getItem: (name): StorageValue<PersistedSavedState> | null => {
-    const raw = storage.getString(name);
+const savedStorage = {
+  getItem: (name: string): StorageValue<PersistedSavedState> | null => {
+    const raw = name === SIGNED_OUT ? undefined : storage.getString(name);
 
     if (!raw) {
       return null;
@@ -55,17 +57,17 @@ const savedStorage: PersistStorage<PersistedSavedState> = {
       }
 
       return {
-        state: { savedIds: ids.filter((id): id is string => typeof id === 'string') },
+        state: { savedIds: sanitizeIds(ids) },
         version: typeof candidate.version === 'number' ? candidate.version : undefined,
       };
     } catch {
       return null;
     }
   },
-  setItem: (name, value) => {
-    storage.set(name, JSON.stringify(value));
+  setItem: (name: string, value: StorageValue<PersistedSavedState>) => {
+    if (name !== SIGNED_OUT) storage.set(name, JSON.stringify(value));
   },
-  removeItem: (name) => {
+  removeItem: (name: string) => {
     storage.remove(name);
   },
 };
@@ -75,7 +77,7 @@ function sanitizeIds(ids: unknown): string[] {
     return [];
   }
 
-  return ids.filter((id): id is string => typeof id === 'string');
+  return [...new Set(ids.filter((id): id is string => typeof id === 'string'))];
 }
 
 export const useSavedStore = create<SavedState>()(
@@ -111,7 +113,12 @@ export const useSavedStore = create<SavedState>()(
       clear: () => set({ savedIds: [] }),
     }),
     {
-      name: SAVED_STORAGE_KEY,
+      name: SIGNED_OUT,
+      skipHydration: true,
+      merge: (persisted, current) => ({
+        ...current,
+        savedIds: sanitizeIds((persisted as Partial<PersistedSavedState> | undefined)?.savedIds),
+      }),
       version: SAVED_STORAGE_VERSION,
       storage: savedStorage,
       // Solo se persisten los ids; las obras se resuelven desde la API.
@@ -127,6 +134,12 @@ export const useSavedStore = create<SavedState>()(
     },
   ),
 );
+
+// MMKV y el adaptador web son síncronos: la cuenta cambia antes del siguiente render.
+export function selectSavedAccount(userId: number | null): void {
+  useSavedStore.persist.setOptions({ name: userId === null ? SIGNED_OUT : USER_PREFIX + userId });
+  void useSavedStore.persist.rehydrate();
+}
 
 export const selectSavedCount = (state: SavedState): number => state.savedIds.length;
 
