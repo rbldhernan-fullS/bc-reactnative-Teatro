@@ -1,5 +1,5 @@
 // ===== SEMANA 01 · INICIO =====
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 // ===== SEMANA 01 · FIN =====
 // ===== SEMANA 03 · INICIO =====
@@ -55,13 +55,23 @@ export function PhotoPicker({
   const removePoster = usePosterStore((state) => state.removePoster);
 
   const [picking, setPicking] = useState(false);
+  const selection = useRef<AbortController | null>(null);
+  useEffect(() => {
+    setPicking(false);
+    return () => {
+      selection.current?.abort();
+      selection.current = null;
+    };
+  }, [targetId]);
   const previewUri = poster ?? fallbackUri;
 
   const pickFromLibrary = useCallback(async (): Promise<void> => {
-    if (picking) {
+    if (selection.current) {
       return;
     }
 
+    const request = new AbortController();
+    selection.current = request;
     setPicking(true);
 
     try {
@@ -89,7 +99,7 @@ export function PhotoPicker({
         fileSize: asset.fileSize,
       });
 
-      if (!parsedAsset.success) {
+      if (!parsedAsset.success || request.signal.aborted) {
         if (
           asset.uri.startsWith('blob:') &&
           typeof URL !== 'undefined' &&
@@ -98,6 +108,7 @@ export function PhotoPicker({
           URL.revokeObjectURL(asset.uri);
         }
 
+        if (request.signal.aborted || parsedAsset.success) return;
         notify(
           'Afiche no válido',
           parsedAsset.error.issues[0]?.message ??
@@ -108,14 +119,18 @@ export function PhotoPicker({
 
       setPoster(targetId, parsedAsset.data.uri);
     } catch {
+      if (request.signal.aborted) return;
       notify(
         'Galería no disponible',
         'No pudimos abrir tus fotos. Revisa los permisos de la galería e inténtalo de nuevo.',
       );
     } finally {
-      setPicking(false);
+      if (selection.current === request) {
+        selection.current = null;
+        setPicking(false);
+      }
     }
-  }, [picking, setPoster, targetId]);
+  }, [setPoster, targetId]);
 
   return (
     <View style={styles.container}>
