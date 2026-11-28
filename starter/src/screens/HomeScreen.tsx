@@ -1,18 +1,12 @@
 // ===== SEMANA 01 · INICIO =====
 import React from 'react';
 import { View, Text, ScrollView, StyleSheet, SafeAreaView, StatusBar } from 'react-native';
-import { Item } from '../types';
 import { ItemCard } from '../components/ItemCard';
 import { MOCK_ITEMS } from '../data/mockData';
 
 export function HomeScreen(): React.JSX.Element {
   const DOMAIN_TITLE = 'Teatro';
   const DOMAIN_SUBTITLE = 'Cartelera de la temporada';
-
-  function handleItemPress(_item: Item): void {
-    // En la Semana 01 no hay navegación ni detalle aún (llega en Semana 03).
-    // El feedback visual inmediato es el estado `pressed` de la tarjeta (E‑28).
-  }
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -29,7 +23,7 @@ export function HomeScreen(): React.JSX.Element {
         showsVerticalScrollIndicator={false}
       >
         {MOCK_ITEMS.map((item) => (
-          <ItemCard key={item.id} item={item} onPress={handleItemPress} />
+          <ItemCard key={item.id} item={item} />
         ))}
       </ScrollView>
     </SafeAreaView>

@@ -1,21 +1,15 @@
 // ===== SEMANA 01 · INICIO =====
 import React from 'react';
-import { View, Text, Image, Pressable, StyleSheet } from 'react-native';
+import { View, Text, Image, StyleSheet } from 'react-native';
 import { Item } from '../types';
 
 interface ItemCardProps {
   item: Item;
-  onPress: (item: Item) => void;
 }
 
-export function ItemCard({ item, onPress }: ItemCardProps): React.JSX.Element {
+export function ItemCard({ item }: ItemCardProps): React.JSX.Element {
   return (
-    <Pressable
-      style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
-      onPress={() => onPress(item)}
-      accessibilityRole="button"
-      accessibilityLabel={`Ver detalles de ${item.name}`}
-    >
+    <View style={styles.card}>
       <Image source={{ uri: item.imageUri }} style={styles.cardImage} resizeMode="cover" />
       <View style={styles.cardBody}>
         <Text style={styles.cardName}>{item.name}</Text>
@@ -27,7 +21,7 @@ export function ItemCard({ item, onPress }: ItemCardProps): React.JSX.Element {
           <Text style={styles.cardPrice}>${item.price.toLocaleString('es-CO')}</Text>
         </View>
       </View>
-    </Pressable>
+    </View>
   );
 }
 
@@ -39,9 +33,6 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     borderWidth: 1,
     borderColor: '#4a2a32',
-  },
-  cardPressed: {
-    opacity: 0.7,
   },
   cardImage: {
     width: '100%',
