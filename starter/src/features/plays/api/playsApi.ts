@@ -38,8 +38,12 @@ export async function fetchPlays(signal?: AbortSignal): Promise<{
   return { plays, incomplete: plays.length !== data.length };
 }
 
+function playPath(id: string): string {
+  return `/plays/${encodeURIComponent(id)}`;
+}
+
 export async function fetchPlayById(id: string, signal?: AbortSignal): Promise<Item> {
-  const { data } = await playsClient.get<unknown>(`/plays/${encodeURIComponent(id)}`, { signal });
+  const { data } = await playsClient.get<unknown>(playPath(id), { signal });
   return parsePlay(data);
 }
 
@@ -49,7 +53,7 @@ export async function createPlay(payload: CreatePlayPayload): Promise<Item> {
 }
 
 export async function updatePlay({ id, ...payload }: UpdatePlayPayload): Promise<Item> {
-  const { data } = await playsClient.put<unknown>(`/plays/${encodeURIComponent(id)}`, payload);
+  const { data } = await playsClient.put<unknown>(playPath(id), payload);
   return parsePlay(data);
 }
 
@@ -57,6 +61,6 @@ export async function updatePlay({ id, ...payload }: UpdatePlayPayload): Promise
 
 // ===== SEMANA 12 · INICIO =====
 export async function deletePlay(id: string): Promise<void> {
-  await playsClient.delete(`/plays/${id}`);
+  await playsClient.delete(playPath(id));
 }
 // ===== SEMANA 12 · FIN =====
