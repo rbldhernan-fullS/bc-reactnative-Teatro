@@ -7,12 +7,10 @@ import { z } from 'zod';
  * Configuración de entorno validada una sola vez, al arrancar.
  *
  * Reglas:
- * - `EXPO_PUBLIC_API_URL` y `EXPO_PUBLIC_AUTH_URL` son opcionales en
- *   desarrollo: si faltan se deduce el host desde Expo (`hostUri`) para que la
- *   app funcione en el emulador, en el celular de la misma red y en web mediante loopback.
- * - Fuera de desarrollo **no hay host de desarrollo**: la API y la
- *   autenticación deben venir declaradas y con `https://`. Si no, la app falla
- *   al arrancar con un mensaje concreto en lugar de apuntar a `localhost`.
+ * - En desarrollo, la API puede deducir el host local de Expo o usar loopback en web.
+ * - Fuera de desarrollo, `EXPO_PUBLIC_API_URL` es obligatoria y debe usar HTTPS.
+ * - La autenticación usa DummyJSON por defecto. Si se declara `EXPO_PUBLIC_AUTH_URL`,
+ *   también debe usar HTTPS fuera de desarrollo.
  * - `EXPO_PUBLIC_VERBOSE_LOGS=1` activa los `logger.debug` (ver `utils/logger`).
  *   Por defecto los logs de depuración quedan silenciados, para que la consola
  *   del navegador no acumule ruido (E‑44 / D‑24).

@@ -12,7 +12,7 @@ concurrency:
 
 jobs:
   verify:
-    name: Typecheck, lint y formato
+    name: Auditoría, verificación y prueba web
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -38,8 +38,43 @@ jobs:
       - name: Instalar dependencias
         run: pnpm install --frozen-lockfile
 
+      - name: Auditar dependencias de desarrollo y producción
+        run: |
+          pnpm audit --json > "$RUNNER_TEMP/completa.json" || test "$?" -eq 1
+          pnpm audit --prod --json > "$RUNNER_TEMP/produccion.json" || test "$?" -eq 1
+          node ../.github/qa/auditar.mjs "$RUNNER_TEMP/completa.json" "$RUNNER_TEMP/produccion.json"
+
+      - name: Conservar auditorías
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: auditorias
+          path: |
+            ${{ runner.temp }}/completa.json
+            ${{ runner.temp }}/produccion.json
+
       - name: Verificar tipos, lint y formato
         run: pnpm verify
 
       - name: Compilar bundle web
+        env:
+          EXPO_PUBLIC_API_URL: https://teatro-qa.test
         run: pnpm export:web
+
+      - name: Abrir la exportación en Chrome
+        run: node ../.github/qa/web.mjs dist
+
+      - name: Comprobar fallo de cancelación y reintento en una copia de ensayo
+        env:
+          EXPO_PUBLIC_API_URL: https://teatro-qa.test
+        run: |
+          ensayo=$(mktemp -d)
+          git -C .. archive HEAD | tar -x -C "$ensayo"
+          cd "$ensayo/starter"
+          pnpm install --frozen-lockfile
+          cd src/services
+          mv notificationScheduler.web.ts notificationScheduler.base.ts
+          cp ../../../.github/qa/programador.ts notificationScheduler.web.ts
+          cd ../..
+          pnpm export:web
+          node ../.github/qa/web.mjs dist --cancelacion
