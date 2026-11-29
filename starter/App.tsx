@@ -24,7 +24,8 @@ import { RootNavigator } from './src/navigation/RootNavigator';
 import { linking } from './src/navigation/linking';
 // ===== SEMANA 12 · FIN =====
 // ===== SEMANA 08 · INICIO =====
-import { useAuthStore } from './src/stores/authStore';
+import { parseNotificationPayload } from './src/services/notifications';
+import { selectAuthenticatedOwner, useAuthStore } from './src/stores/authStore';
 import { COLORS, SPACING, TYPOGRAPHY } from './src/theme';
 // ===== SEMANA 08 · FIN =====
 // ===== SEMANA 12 · INICIO =====
@@ -33,12 +34,18 @@ import { AppProviders } from './src/app/providers';
 
 // ===== SEMANA 12 · INICIO =====
 Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowBanner: true,
-    shouldShowList: true,
-    shouldPlaySound: true,
-    shouldSetBadge: false,
-  }),
+  handleNotification: async (notification) => {
+    const payload = parseNotificationPayload(notification.request.content.data);
+    const personal = payload?.kind === 'reminder' || payload?.ownerId !== undefined;
+    const visible =
+      !personal || payload?.ownerId === selectAuthenticatedOwner(useAuthStore.getState());
+    return {
+      shouldShowBanner: visible,
+      shouldShowList: visible,
+      shouldPlaySound: visible,
+      shouldSetBadge: false,
+    };
+  },
 });
 // ===== SEMANA 12 · FIN =====
 

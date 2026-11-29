@@ -19,7 +19,7 @@ import {
   requestExpoPushToken,
   type NotificationPermissionState,
 } from '../services/notifications';
-import { useReminderStore } from './reminderStore';
+import { legacyReminders, remindersFor } from './reminderStore';
 import { logger } from '../utils/logger';
 import type { NotificationPayload } from '../types';
 
@@ -146,13 +146,16 @@ export const useNotificationStore = create<NotificationState>()((set) => ({
     const payload = parseNotificationPayload(content.data);
 
     if (payload?.kind === 'reminder' && payload.itemId) {
-      const reminder = useReminderStore.getState().reminders[payload.itemId];
+      const account =
+        payload.ownerId === undefined ? legacyReminders : remindersFor(payload.ownerId);
+      const reminder = account.getState().reminders[payload.itemId];
 
       if (reminder?.notificationId === notification.request.identifier) {
-        useReminderStore.getState().removeReminder(payload.itemId);
+        account.getState().removeReminder(payload.itemId);
       }
     }
 
+    if (payload?.kind === 'reminder' && payload.ownerId === undefined) return;
     set({
       lastReceived: {
         title: content.title ?? 'Notificación del Teatro Colón',

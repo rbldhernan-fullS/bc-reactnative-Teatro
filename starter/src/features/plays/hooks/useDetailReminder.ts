@@ -1,4 +1,5 @@
 // ===== SEMANA 12 · INICIO =====
+import { getSessionVersion } from '../../../services/authApi';
 import { useState } from 'react';
 
 import { useNotifications } from '../../../hooks/useNotifications';
@@ -36,8 +37,10 @@ export function useDetailReminder(play: Item | undefined): DetailReminderState {
     setIsScheduling(true);
 
     try {
+      const version = getSessionVersion();
       const outcome = await scheduleReminder(play, 'show');
 
+      if (version !== getSessionVersion()) return;
       if (outcome.ok) {
         notify(
           'Recordatorio programado',
@@ -60,8 +63,10 @@ export function useDetailReminder(play: Item | undefined): DetailReminderState {
     setIsScheduling(true);
 
     try {
+      const version = getSessionVersion();
       const outcome = await scheduleReminder(play, 'demo');
 
+      if (version !== getSessionVersion()) return;
       if (outcome.ok) {
         notify(
           'Prueba programada',
@@ -81,7 +86,9 @@ export function useDetailReminder(play: Item | undefined): DetailReminderState {
       return;
     }
 
+    const version = getSessionVersion();
     const cancelled = await cancelReminder(play.id);
+    if (version !== getSessionVersion()) return;
 
     if (cancelled) {
       notify('Recordatorio cancelado', `Ya no recibirás el aviso de "${play.name}".`);

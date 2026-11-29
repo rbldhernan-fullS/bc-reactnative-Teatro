@@ -20,7 +20,7 @@ import { isNotFoundError } from '../../../services/http';
 // ===== SEMANA 12 · INICIO =====
 import { useSeatBookingStore } from '../../../stores/seatBookingStore';
 import { usePosterStore } from '../../../stores/posterStore';
-import { cancelStoredReminder } from '../../../services/showReminders';
+import { cancelDeletedPlayReminders } from '../../../services/showReminders';
 import { reconcileSavedCatalog, removeDeletedFavorite } from '../../../stores/savedStore';
 import { logger } from '../../../utils/logger';
 // ===== SEMANA 12 · FIN =====
@@ -169,7 +169,7 @@ export function useDeletePlay() {
           () => true,
           () => false,
         ),
-        cancelStoredReminder(id, true),
+        cancelDeletedPlayReminders(id),
       ]);
       void queryClient.invalidateQueries({ queryKey: PLAYS_QUERY_KEY, exact: true });
       return { cacheClean, reminderCancelled };

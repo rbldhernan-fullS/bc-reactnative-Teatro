@@ -1,9 +1,11 @@
 // ===== SEMANA 12 · INICIO =====
 import React, { useCallback, useEffect } from 'react';
+import { getSessionVersion } from '../../../services/authApi';
 import { Share, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
 import { COLORS, SIZES } from '../../../theme';
+import { selectAuthenticatedOwner, useAuthStore } from '../../../stores/authStore';
 import { useNotifications, type CancellationSummary } from '../../../hooks/useNotifications';
 import { usePreferences } from '../../../hooks/usePreferences';
 import { notify } from '../../../platform/notify';
@@ -59,6 +61,7 @@ export function NotificationsSection(): React.JSX.Element {
     error: notificationError,
     lastReceived,
     reminders,
+    legacyCount,
     registerForPush,
     refreshPermission,
     openSystemSettings,
@@ -111,7 +114,11 @@ export function NotificationsSection(): React.JSX.Element {
   }, []);
 
   const handleTestReminder = useCallback(async (): Promise<void> => {
-    const outcome = await scheduleTestReminder();
+    const owner = selectAuthenticatedOwner(useAuthStore.getState());
+    if (owner === null) return;
+    const version = getSessionVersion();
+    const outcome = await scheduleTestReminder(owner);
+    if (version !== getSessionVersion()) return;
 
     if (outcome.ok) {
       notify(
@@ -129,7 +136,9 @@ export function NotificationsSection(): React.JSX.Element {
       setRemindersEnabled(value);
 
       if (!value) {
+        const version = getSessionVersion();
         const result = await cancelAllReminders();
+        if (version !== getSessionVersion()) return;
         if (result.attempted > 0) reportCancellation(result);
       }
     },
@@ -138,7 +147,9 @@ export function NotificationsSection(): React.JSX.Element {
 
   const handleCancelReminder = useCallback(
     async (itemId: string, playName: string): Promise<void> => {
+      const version = getSessionVersion();
       const cancelled = await cancelReminder(itemId);
+      if (version !== getSessionVersion()) return;
 
       if (cancelled) {
         notify('Recordatorio cancelado', `Se canceló el aviso de "${playName}".`);
@@ -154,15 +165,17 @@ export function NotificationsSection(): React.JSX.Element {
   );
 
   const handleCancelAll = useCallback(async (): Promise<void> => {
-    reportCancellation(await cancelAllReminders());
+    const version = getSessionVersion();
+    const result = await cancelAllReminders();
+    if (version === getSessionVersion()) reportCancellation(result);
   }, [cancelAllReminders]);
 
   return (
     <>
       <Text style={styles.sectionTitle}>Notificaciones</Text>
       <Text style={styles.sectionHint}>
-        Recordatorios 2 horas antes de cada función y avisos de la cartelera. El token identifica a
-        este dispositivo ante Expo.
+        Cada socio administra sus propios recordatorios. El token identifica a este dispositivo ante
+        Expo.
       </Text>
 
       <View style={styles.notificationCard}>
@@ -287,6 +300,11 @@ export function NotificationsSection(): React.JSX.Element {
         </Text>
       </View>
 
+      {legacyCount > 0 && (
+        <Text style={styles.secureNote}>
+          Avisos anteriores de este dispositivo sin socio asignado ({legacyCount}).
+        </Text>
+      )}
       <ReminderList
         lastReceived={lastReceived}
         reminders={reminders}

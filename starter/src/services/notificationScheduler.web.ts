@@ -69,7 +69,7 @@ export async function scheduleNotificationAsync(): Promise<string> {
 export async function cancelScheduledNotificationAsync(): Promise<void> {}
 
 export async function getAllScheduledNotificationsAsync(): Promise<Notification[]> {
-  return [];
+  throw new Error(webNotSupportedMessage);
 }
 
 export function addNotificationReceivedListener(): Subscription {

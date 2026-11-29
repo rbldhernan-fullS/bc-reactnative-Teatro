@@ -118,6 +118,7 @@ export type NotificationScreen = 'HomeDetail' | 'HomeList' | 'Settings';
 export type NotificationKind = 'event' | 'reminder' | 'test';
 
 export interface NotificationPayload {
+  ownerId?: number;
   screen: NotificationScreen;
   kind?: NotificationKind;
   itemId?: string;

@@ -1,5 +1,5 @@
 // ===== SEMANA 04 · INICIO =====
-import { create } from 'zustand';
+import { createStore } from 'zustand';
 // ===== SEMANA 04 · FIN =====
 // ===== SEMANA 12 · INICIO =====
 import { createJSONStorage, persist } from 'zustand/middleware';
@@ -31,75 +31,92 @@ const mmkvStorage = createJSONStorage(() => ({
   },
 }));
 
-export const useReminderStore = create<ReminderStore>()(
-  persist(
-    (set) => ({
-      reminders: {},
+function createReminderStore(name: string) {
+  return createStore<ReminderStore>()(
+    persist(
+      (set) => ({
+        reminders: {},
 
-      saveReminder: (reminder) => {
-        set((state) => ({
-          reminders: { ...state.reminders, [reminder.itemId]: reminder },
-        }));
-      },
+        saveReminder: (reminder) => {
+          set((state) => ({
+            reminders: { ...state.reminders, [reminder.itemId]: reminder },
+          }));
+        },
 
-      removeReminder: (itemId) => {
-        set((state) => {
-          if (!(itemId in state.reminders)) {
-            return state;
-          }
-
-          const nextReminders = { ...state.reminders };
-          delete nextReminders[itemId];
-          return { reminders: nextReminders };
-        });
-      },
-
-      clearReminders: () => set({ reminders: {} }),
-
-      pruneReminders: (scheduledIds, snapshot) => {
-        set((state) => {
-          const scheduled = new Set(scheduledIds);
-          const nextReminders: Record<string, ShowReminder> = {};
-          let changed = false;
-
-          for (const [itemId, reminder] of Object.entries(state.reminders)) {
-            if (snapshot[itemId] !== reminder) {
-              nextReminders[itemId] = reminder;
-              continue;
+        removeReminder: (itemId) => {
+          set((state) => {
+            if (!(itemId in state.reminders)) {
+              return state;
             }
-            const ids = [reminder.notificationId, ...(reminder.previousNotificationIds ?? [])];
-            const active = ids.filter((id) => scheduled.has(id));
-            if (active.length === ids.length) nextReminders[itemId] = reminder;
-            else {
-              changed = true;
-              if (active.length)
-                nextReminders[itemId] = {
-                  ...reminder,
-                  notificationId: active[0],
-                  previousNotificationIds: active.slice(1),
-                };
-            }
-          }
 
-          return changed ? { reminders: nextReminders } : state;
-        });
-      },
-    }),
-    {
-      name: 'teatro-reminders',
-      storage: mmkvStorage,
-      partialize: (state): PersistedReminderState => ({
-        reminders: state.reminders,
+            const nextReminders = { ...state.reminders };
+            delete nextReminders[itemId];
+            return { reminders: nextReminders };
+          });
+        },
+
+        clearReminders: () => set({ reminders: {} }),
+
+        pruneReminders: (scheduledIds, snapshot) => {
+          set((state) => {
+            const scheduled = new Set(scheduledIds);
+            const nextReminders: Record<string, ShowReminder> = {};
+            let changed = false;
+
+            for (const [itemId, reminder] of Object.entries(state.reminders)) {
+              if (snapshot[itemId] !== reminder) {
+                nextReminders[itemId] = reminder;
+                continue;
+              }
+              const ids = [reminder.notificationId, ...(reminder.previousNotificationIds ?? [])];
+              const active = ids.filter((id) => scheduled.has(id));
+              if (active.length === ids.length) nextReminders[itemId] = reminder;
+              else {
+                changed = true;
+                if (active.length)
+                  nextReminders[itemId] = {
+                    ...reminder,
+                    notificationId: active[0],
+                    previousNotificationIds: active.slice(1),
+                  };
+              }
+            }
+
+            return changed ? { reminders: nextReminders } : state;
+          });
+        },
       }),
-    },
-  ),
-);
+      {
+        name,
+        storage: mmkvStorage,
+        partialize: (state): PersistedReminderState => ({
+          reminders: state.reminders,
+        }),
+      },
+    ),
+  );
+}
 
-export const selectReminder =
-  (itemId: string) =>
-  (state: ReminderStore): ShowReminder | undefined =>
-    state.reminders[itemId];
+const prefix = 'teatro-reminders:socio:';
+export const legacyReminders = createReminderStore('teatro-reminders');
+const accounts = new Map<number, ReturnType<typeof createReminderStore>>();
 
-export const selectReminderCount = (state: ReminderStore): number =>
-  Object.keys(state.reminders).length;
+export function remindersFor(owner: number) {
+  let account = accounts.get(owner);
+  if (!account) {
+    account = createReminderStore(prefix + owner);
+    accounts.set(owner, account);
+  }
+  return account;
+}
+
+// Limpieza del sistema tras eliminar la obra o reconciliar con el dispositivo.
+export function allReminderStores() {
+  for (const key of storage.getAllKeys()) {
+    if (!key.startsWith(prefix)) continue;
+    const owner = Number(key.slice(prefix.length));
+    if (Number.isSafeInteger(owner) && key === prefix + owner) remindersFor(owner);
+  }
+  return [legacyReminders, ...accounts.values()];
+}
 // ===== SEMANA 12 · FIN =====

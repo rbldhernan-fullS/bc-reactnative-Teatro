@@ -52,6 +52,8 @@ Todas llevan `data` tipado (`NotificationPayload`) para navegar al detalle de la
 3. **Primer plano**: `setNotificationHandler` (nivel de módulo en `App.tsx`) muestra banner y sonido; `addNotificationReceivedListener` actualiza la última notificación en Ajustes.
 4. **Tap**: `addNotificationResponseReceivedListener` valida el payload y navega al detalle mediante `navigationRef` (`navigateFromNotification`). Si la app estaba cerrada, `getLastNotificationResponseAsync()` recupera el tap al arrancar.
 5. **Cancelación**: `cancelScheduledNotificationAsync()` desde el detalle, la lista de Ajustes o al desactivar el switch de recordatorios.
+
+Cada socio tiene su agenda y su preferencia de recordatorios en este dispositivo. Dos socios pueden programar la misma obra. El botón **Cancelar todos** actúa sobre la cuenta abierta. Los avisos de versiones anteriores se conservan sin asignar y Ajustes muestra solo su cantidad. La eliminación de una obra retira automáticamente sus avisos en el dispositivo. Los avisos nuevos en la pantalla bloqueada usan un texto genérico y el detalle se abre en la cuenta correspondiente.
 6. **Cleanup**: cada `EventSubscription` se elimina con `subscription.remove()` en el `return` del `useEffect`.
 
 ### Persistencia y reconciliación

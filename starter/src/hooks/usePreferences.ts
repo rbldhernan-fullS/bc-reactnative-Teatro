@@ -4,6 +4,7 @@ import { useCallback } from 'react';
 // ===== SEMANA 07 · INICIO =====
 import { useMMKVBoolean, useMMKVNumber, useMMKVString } from '../storage/mmkvHooks';
 
+import { useAuthStore, selectAuthenticatedOwner } from '../stores/authStore';
 import { storage } from '../storage/mmkv';
 
 export const PREF_KEYS = {
@@ -52,8 +53,9 @@ export function usePreferences() {
   const [storedItemsPerPage, setItemsPerPage] = useMMKVNumber(PREF_KEYS.ITEMS_PER_PAGE, storage);
   const [storedOnlyAvailable, setOnlyAvailable] = useMMKVBoolean(PREF_KEYS.ONLY_AVAILABLE, storage);
   // ===== SEMANA 12 · INICIO =====
+  const owner = useAuthStore(selectAuthenticatedOwner);
   const [storedRemindersEnabled, setStoredRemindersEnabled] = useMMKVBoolean(
-    PREF_KEYS.REMINDERS_ENABLED,
+    PREF_KEYS.REMINDERS_ENABLED + ':socio:' + (owner ?? 'invitado'),
     storage,
   );
   // ===== SEMANA 12 · FIN =====
@@ -81,7 +83,10 @@ export function usePreferences() {
     onlyAvailable: storedOnlyAvailable ?? DEFAULT_PREFERENCES.onlyAvailable,
     setOnlyAvailable: (value: boolean): void => setOnlyAvailable(value),
 
-    remindersEnabled: storedRemindersEnabled ?? DEFAULT_PREFERENCES.remindersEnabled,
+    remindersEnabled:
+      storedRemindersEnabled ??
+      storage.getBoolean(PREF_KEYS.REMINDERS_ENABLED) ??
+      DEFAULT_PREFERENCES.remindersEnabled,
     setRemindersEnabled: (value: boolean): void => setStoredRemindersEnabled(value),
 
     resetPreferences,

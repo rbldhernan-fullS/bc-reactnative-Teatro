@@ -1,5 +1,6 @@
 // ===== SEMANA 01 · INICIO =====
 import { useCallback } from 'react';
+import { useStore } from 'zustand';
 // ===== SEMANA 01 · FIN =====
 
 // ===== SEMANA 12 · INICIO =====
@@ -8,7 +9,8 @@ import {
   type NotificationPermissionState,
 } from '../services/notifications';
 import { useNotificationStore, type ReceivedNotification } from '../stores/notificationStore';
-import { useReminderStore } from '../stores/reminderStore';
+import { useAuthStore, selectAuthenticatedOwner } from '../stores/authStore';
+import { legacyReminders, remindersFor } from '../stores/reminderStore';
 import { cancelStoredReminder, scheduleStoredReminder } from '../services/showReminders';
 import type { Item, ReminderKind, ScheduleOutcome, ShowReminder } from '../types';
 
@@ -18,7 +20,10 @@ export interface CancellationSummary {
   pending: number;
 }
 
+const emptyReminders: Record<string, ShowReminder> = {};
+
 export interface UseNotificationsResult {
+  legacyCount: number;
   permission: NotificationPermissionState;
   canAskAgain: boolean;
   pushToken: string | null;
@@ -60,7 +65,18 @@ export function useNotifications(): UseNotificationsResult {
   const openSystemSettings = useNotificationStore((state) => state.openSystemSettings);
   const clearError = useNotificationStore((state) => state.clearError);
 
-  const reminders = useReminderStore((state) => state.reminders);
+  const owner = useAuthStore(selectAuthenticatedOwner);
+  const account = owner === null ? null : remindersFor(owner);
+  const reminders = useStore(account ?? legacyReminders, (state) =>
+    account ? state.reminders : emptyReminders,
+  );
+  const legacyCount = useStore(legacyReminders, (state) => Object.keys(state.reminders).length);
+  const scheduleReminder = (play: Item, kind: ReminderKind): Promise<ScheduleOutcome> =>
+    owner === null
+      ? Promise.resolve({ ok: false, reason: 'Inicia sesión para programar un recordatorio.' })
+      : scheduleStoredReminder(owner, play, kind);
+  const cancelReminder = (itemId: string) =>
+    owner === null ? Promise.resolve(false) : cancelStoredReminder(owner, itemId);
 
   const scheduleCartelera = useCallback(
     (play: Item, change: 'created' | 'updated'): Promise<ScheduleOutcome> =>
@@ -69,15 +85,18 @@ export function useNotifications(): UseNotificationsResult {
   );
 
   const cancelAllReminders = useCallback(async (): Promise<CancellationSummary> => {
-    const itemIds = Object.keys(useReminderStore.getState().reminders);
-    const results = await Promise.allSettled(itemIds.map((itemId) => cancelStoredReminder(itemId)));
+    const itemIds = Object.keys(account?.getState().reminders ?? {});
+    const results = await Promise.allSettled(
+      itemIds.map((itemId) => owner !== null && cancelStoredReminder(owner, itemId)),
+    );
     const cancelled = results.filter(
       (result) => result.status === 'fulfilled' && result.value,
     ).length;
     return { attempted: itemIds.length, cancelled, pending: itemIds.length - cancelled };
-  }, []);
+  }, [account, owner]);
 
   return {
+    legacyCount,
     permission,
     canAskAgain,
     pushToken,
@@ -85,14 +104,17 @@ export function useNotifications(): UseNotificationsResult {
     isPhysicalDevice,
     isRegistering,
     error,
-    lastReceived,
+    lastReceived:
+      lastReceived?.payload?.ownerId !== undefined && lastReceived.payload.ownerId !== owner
+        ? null
+        : lastReceived,
     reminders,
     refreshPermission,
     registerForPush,
     openSystemSettings,
     scheduleCartelera,
-    scheduleReminder: scheduleStoredReminder,
-    cancelReminder: cancelStoredReminder,
+    scheduleReminder,
+    cancelReminder,
     cancelAllReminders,
     clearError,
   };

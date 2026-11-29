@@ -233,9 +233,13 @@ export const useAuthStore = create<AuthState>()(
   ),
 );
 
+export function selectAuthenticatedOwner(state: AuthState): number | null {
+  return state.isAuthenticated ? (state.user?.id ?? null) : null;
+}
+
 useAuthStore.subscribe((state, previous) => {
-  const owner = state.isAuthenticated ? (state.user?.id ?? null) : null;
-  const previousOwner = previous.isAuthenticated ? (previous.user?.id ?? null) : null;
+  const owner = selectAuthenticatedOwner(state);
+  const previousOwner = selectAuthenticatedOwner(previous);
   if (owner !== previousOwner) {
     selectSavedAccount(owner);
     useSeatBookingStore.getState().clearBookings();

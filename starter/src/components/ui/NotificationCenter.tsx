@@ -12,15 +12,19 @@ import {
 } from '../../services/notifications';
 import { navigateFromNotification } from '../../navigation/navigationRef';
 import { useNotificationStore } from '../../stores/notificationStore';
-import { useReminderStore } from '../../stores/reminderStore';
+import { allReminderStores } from '../../stores/reminderStore';
 import { logger } from '../../utils/logger';
 
 async function reconcileReminders(): Promise<void> {
-  const snapshot = useReminderStore.getState().reminders;
+  const snapshots = allReminderStores().map((store) => ({
+    store,
+    snapshot: store.getState().reminders,
+  }));
   const scheduledIds = await getScheduledNotificationIds();
 
   if (scheduledIds) {
-    useReminderStore.getState().pruneReminders(scheduledIds, snapshot);
+    for (const { store, snapshot } of snapshots)
+      store.getState().pruneReminders(scheduledIds, snapshot);
   }
 }
 

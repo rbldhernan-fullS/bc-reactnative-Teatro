@@ -3,6 +3,7 @@ import { createNavigationContainerRef } from '@react-navigation/native';
 // ===== SEMANA 03 · FIN =====
 
 // ===== SEMANA 12 · INICIO =====
+import { selectAuthenticatedOwner, useAuthStore } from '../stores/authStore';
 import type { NotificationPayload } from '../types';
 import type { RootTabParamList } from './types';
 
@@ -24,6 +25,12 @@ export function navigateFromNotification(payload: NotificationPayload): void {
   }
 
   pendingPayload = null;
+
+  if (
+    (payload.kind === 'reminder' || payload.ownerId !== undefined) &&
+    payload.ownerId !== selectAuthenticatedOwner(useAuthStore.getState())
+  )
+    return;
 
   if (payload.screen === 'HomeDetail' && payload.itemId) {
     navigationRef.navigate('Home', {

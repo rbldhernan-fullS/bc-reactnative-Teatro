@@ -1,6 +1,6 @@
 // ===== SEMANA 12 · INICIO =====
 import { cancelScheduledNotification, scheduleShowReminder } from './notifications';
-import { useReminderStore } from '../stores/reminderStore';
+import { allReminderStores, remindersFor } from '../stores/reminderStore';
 import type { Item, ReminderKind, ScheduleOutcome } from '../types';
 
 // Si se borra mientras el sistema programa un aviso, esperar a que se conozca su ID.
@@ -14,10 +14,15 @@ function withReminderLock<T>(itemId: string, action: () => Promise<T>): Promise<
   });
 }
 
-export function scheduleStoredReminder(play: Item, kind: ReminderKind): Promise<ScheduleOutcome> {
+export function scheduleStoredReminder(
+  owner: number,
+  play: Item,
+  kind: ReminderKind,
+): Promise<ScheduleOutcome> {
   return withReminderLock(play.id, async () => {
-    const previous = useReminderStore.getState().reminders[play.id];
-    const outcome = await scheduleShowReminder(play, kind);
+    const account = remindersFor(owner);
+    const previous = account.getState().reminders[play.id];
+    const outcome = await scheduleShowReminder(play, kind, owner);
 
     if (outcome.ok) {
       const previousIds = previous
@@ -33,11 +38,11 @@ export function scheduleStoredReminder(play: Item, kind: ReminderKind): Promise<
         kind,
         previousNotificationIds: previousIds,
       };
-      const store = useReminderStore.getState();
+      const store = account.getState();
       store.saveReminder(reminder);
       if (previousIds.length) {
         const pendingIds = await cancelNotifications(previousIds);
-        if (useReminderStore.getState().reminders[play.id] === reminder) {
+        if (account.getState().reminders[play.id] === reminder) {
           store.saveReminder({ ...reminder, previousNotificationIds: pendingIds });
         }
       }
@@ -52,25 +57,39 @@ async function cancelNotifications(ids: string[]): Promise<string[]> {
   return ids.filter((_, index) => !results[index]);
 }
 
-export function cancelStoredReminder(itemId: string, afterDeletion = false): Promise<boolean> {
-  return withReminderLock(itemId, async () => {
-    const store = useReminderStore.getState();
-    const reminder = store.reminders[itemId];
-    if (!reminder) return true;
+async function cancelFromStore(
+  account: ReturnType<typeof remindersFor>,
+  itemId: string,
+  afterDeletion: boolean,
+): Promise<boolean> {
+  const store = account.getState();
+  const reminder = store.reminders[itemId];
+  if (!reminder) return true;
 
-    if (afterDeletion) store.saveReminder({ ...reminder, pendingCancellation: true });
-    const ids = [reminder.notificationId, ...(reminder.previousNotificationIds ?? [])];
-    const pendingIds = await cancelNotifications(ids);
-    if (!pendingIds.length) store.removeReminder(itemId);
-    else
-      store.saveReminder({
-        ...reminder,
-        pendingCancellation: afterDeletion || reminder.pendingCancellation,
-        notificationId: pendingIds[0],
-        previousNotificationIds: pendingIds.slice(1),
-      });
-    return pendingIds.length === 0;
-  });
+  if (afterDeletion) store.saveReminder({ ...reminder, pendingCancellation: true });
+  const ids = [reminder.notificationId, ...(reminder.previousNotificationIds ?? [])];
+  const pendingIds = await cancelNotifications(ids);
+  if (!pendingIds.length) store.removeReminder(itemId);
+  else
+    store.saveReminder({
+      ...reminder,
+      pendingCancellation: afterDeletion || reminder.pendingCancellation,
+      notificationId: pendingIds[0],
+      previousNotificationIds: pendingIds.slice(1),
+    });
+  return pendingIds.length === 0;
 }
 
+export function cancelStoredReminder(owner: number, itemId: string): Promise<boolean> {
+  return withReminderLock(itemId, () => cancelFromStore(remindersFor(owner), itemId, false));
+}
+
+export function cancelDeletedPlayReminders(itemId: string): Promise<boolean> {
+  return withReminderLock(itemId, async () => {
+    const results = await Promise.all(
+      allReminderStores().map((store) => cancelFromStore(store, itemId, true)),
+    );
+    return results.every(Boolean);
+  });
+}
 // ===== SEMANA 12 · FIN =====

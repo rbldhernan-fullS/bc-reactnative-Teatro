@@ -299,6 +299,7 @@ export async function scheduleCarteleraNotification(
 export async function scheduleShowReminder(
   play: Item,
   kind: ReminderKind,
+  ownerId: number,
 ): Promise<ScheduleOutcome> {
   const unavailable = getWebUnsupportedOutcome();
 
@@ -321,8 +322,8 @@ export async function scheduleShowReminder(
 
     return scheduleLocal(
       '⏱ Prueba de recordatorio',
-      `Así llegará el aviso de "${play.name}" 2 horas antes de la función.`,
-      buildPayload(play, 'reminder'),
+      'Abre tu cuenta del Teatro Colón para consultar el aviso.',
+      { screen: 'HomeDetail', itemId: play.id, kind: 'reminder', ownerId },
       timeIntervalTrigger(DEMO_REMINDER_SECONDS),
       scheduledAt,
     );
@@ -347,8 +348,8 @@ export async function scheduleShowReminder(
 
   return scheduleLocal(
     '🎭 Tu función comienza en 2 horas',
-    `"${play.name}" inicia a las ${play.time} en la ${play.hall}.`,
-    buildPayload(play, 'reminder'),
+    'Abre tu cuenta del Teatro Colón para ver tu función.',
+    { screen: 'HomeDetail', itemId: play.id, kind: 'reminder', ownerId },
     dateTrigger(reminderDate.getTime()),
     reminderDate.getTime(),
   );
@@ -379,7 +380,7 @@ export async function scheduleTestNotification(): Promise<ScheduleOutcome> {
   );
 }
 
-export async function scheduleTestReminder(): Promise<ScheduleOutcome> {
+export async function scheduleTestReminder(ownerId: number): Promise<ScheduleOutcome> {
   const unavailable = getWebUnsupportedOutcome();
 
   if (unavailable) {
@@ -400,7 +401,7 @@ export async function scheduleTestReminder(): Promise<ScheduleOutcome> {
   return scheduleLocal(
     '⏱ Prueba de recordatorio',
     'Este es el aviso que recibirás 2 horas antes de cada función.',
-    { screen: 'HomeList', kind: 'test' },
+    { screen: 'HomeList', kind: 'test', ownerId },
     timeIntervalTrigger(DEMO_REMINDER_SECONDS),
     scheduledAt,
   );
@@ -452,6 +453,9 @@ export function parseNotificationPayload(data: unknown): NotificationPayload | n
   return {
     screen,
     ...(kind ? { kind } : {}),
+    ...(typeof record.ownerId === 'number' && Number.isSafeInteger(record.ownerId)
+      ? { ownerId: record.ownerId }
+      : {}),
     ...(itemId ? { itemId } : {}),
     ...(name ? { name } : {}),
   };
