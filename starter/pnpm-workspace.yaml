@@ -4,3 +4,4 @@ packages:
 overrides:
   '@expo/cli>node-forge': 1.4.4
   '@expo/code-signing-certificates>node-forge': 1.4.4
+  'eslint-plugin-react-hooks>zod': 4.6.7
