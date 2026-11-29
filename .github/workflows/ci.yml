@@ -38,6 +38,9 @@ jobs:
       - name: Instalar dependencias
         run: pnpm install --frozen-lockfile
 
+      - name: Comprobar la compatibilidad de Metro y React Native
+        run: pnpm peers check
+
       - name: Auditar dependencias de desarrollo y producción
         run: |
           pnpm audit --json > "$RUNNER_TEMP/completa.json" || test "$?" -eq 1
