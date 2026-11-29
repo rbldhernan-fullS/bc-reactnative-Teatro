@@ -12,6 +12,12 @@ import { useReminderStore } from '../stores/reminderStore';
 import { cancelStoredReminder, scheduleStoredReminder } from '../services/showReminders';
 import type { Item, ReminderKind, ScheduleOutcome, ShowReminder } from '../types';
 
+export interface CancellationSummary {
+  attempted: number;
+  cancelled: number;
+  pending: number;
+}
+
 export interface UseNotificationsResult {
   permission: NotificationPermissionState;
   canAskAgain: boolean;
@@ -35,7 +41,7 @@ export interface UseNotificationsResult {
 
   cancelReminder: (itemId: string) => Promise<boolean>;
 
-  cancelAllReminders: () => Promise<number>;
+  cancelAllReminders: () => Promise<CancellationSummary>;
 
   clearError: () => void;
 }
@@ -62,10 +68,13 @@ export function useNotifications(): UseNotificationsResult {
     [],
   );
 
-  const cancelAllReminders = useCallback(async (): Promise<number> => {
+  const cancelAllReminders = useCallback(async (): Promise<CancellationSummary> => {
     const itemIds = Object.keys(useReminderStore.getState().reminders);
-    const results = await Promise.all(itemIds.map((itemId) => cancelStoredReminder(itemId)));
-    return results.filter(Boolean).length;
+    const results = await Promise.allSettled(itemIds.map((itemId) => cancelStoredReminder(itemId)));
+    const cancelled = results.filter(
+      (result) => result.status === 'fulfilled' && result.value,
+    ).length;
+    return { attempted: itemIds.length, cancelled, pending: itemIds.length - cancelled };
   }, []);
 
   return {

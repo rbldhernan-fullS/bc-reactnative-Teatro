@@ -4,7 +4,7 @@ import { Share, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
 import { COLORS, SIZES } from '../../../theme';
-import { useNotifications } from '../../../hooks/useNotifications';
+import { useNotifications, type CancellationSummary } from '../../../hooks/useNotifications';
 import { usePreferences } from '../../../hooks/usePreferences';
 import { notify } from '../../../platform/notify';
 import {
@@ -22,6 +22,28 @@ const PERMISSION_LABELS: Record<NotificationPermissionState, string> = {
   denied: 'Bloqueado',
   undetermined: 'Sin decidir',
 };
+
+function reportCancellation({ attempted, cancelled, pending }: CancellationSummary): void {
+  if (pending > 0) {
+    const outstanding =
+      pending === 1
+        ? '1 recordatorio sigue pendiente.'
+        : `${pending} recordatorios siguen pendientes.`;
+    notify(
+      'Cancelación pendiente',
+      `Se cancelaron ${cancelled} de ${attempted}. ${outstanding} Reintenta desde Ajustes.`,
+    );
+    return;
+  }
+  if (attempted === 0) {
+    notify('Recordatorios', 'No había recordatorios activos.');
+    return;
+  }
+  notify(
+    'Recordatorios cancelados',
+    cancelled === 1 ? 'Se canceló el recordatorio.' : `Se cancelaron ${cancelled} recordatorios.`,
+  );
+}
 
 /**
  * Sección de notificaciones: permiso, push token de Expo, avisos de prueba y
@@ -107,14 +129,8 @@ export function NotificationsSection(): React.JSX.Element {
       setRemindersEnabled(value);
 
       if (!value) {
-        const count = await cancelAllReminders();
-
-        if (count > 0) {
-          notify(
-            'Recordatorios desactivados',
-            `Se cancelaron ${count} aviso(s) programado(s) en el sistema.`,
-          );
-        }
+        const result = await cancelAllReminders();
+        if (result.attempted > 0) reportCancellation(result);
       }
     },
     [cancelAllReminders, setRemindersEnabled],
@@ -138,14 +154,7 @@ export function NotificationsSection(): React.JSX.Element {
   );
 
   const handleCancelAll = useCallback(async (): Promise<void> => {
-    const count = await cancelAllReminders();
-
-    notify(
-      'Recordatorios cancelados',
-      count > 0
-        ? `Se cancelaron ${count} recordatorio(s) de función.`
-        : 'No había recordatorios activos.',
-    );
+    reportCancellation(await cancelAllReminders());
   }, [cancelAllReminders]);
 
   return (
