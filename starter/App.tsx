@@ -14,9 +14,10 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { blurOnWebNavigation } from './src/navigation/useWebFocusFix';
 import { RootNavigator } from './src/navigation/RootNavigator';
-// ===== SEMANA 05 · INICIO ====
-import { linking } from './src/navigation/linking';
 // ===== SEMANA 03 · FIN =====
+// ===== SEMANA 05 · INICIO =====
+import { linking } from './src/navigation/linking';
+// ===== SEMANA 05 · FIN =====
 
 // ===== SEMANA 05 · INICIO =====
 const queryClient = new QueryClient({

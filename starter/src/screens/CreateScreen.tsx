@@ -19,6 +19,7 @@ import { Ionicons } from '@expo/vector-icons';
 // ===== SEMANA 03 · FIN =====
 
 // ===== SEMANA 05 · INICIO =====
+import { nextShowDate } from '../utils/nextShowDate';
 import { useCreatePlay } from '../hooks/usePlays';
 import { getApiErrorMessage } from '../services/api';
 import { COLORS, RADIUS, SIZES, SPACING, TYPOGRAPHY } from '../theme';
@@ -68,6 +69,7 @@ export function CreateScreen(): React.JSX.Element {
 
   const { mutate: createPlay, isPending, error: mutationError } = useCreatePlay();
 
+  const [date] = useState(() => nextShowDate());
   const [form, setForm] = useState<FormState>(INITIAL_FORM);
   const [errors, setErrors] = useState<FormErrors>({});
 
@@ -110,7 +112,7 @@ export function CreateScreen(): React.JSX.Element {
       subtitle: form.subtitle.trim(),
       imageUri: DEFAULT_IMAGE,
       genre: form.genre,
-      date: '2027-03-06',
+      date,
       time: '20:00',
       price: Number(form.price),
       hall: form.hall,
@@ -139,8 +141,8 @@ export function CreateScreen(): React.JSX.Element {
         <View style={styles.introCard}>
           <Ionicons name="sparkles-outline" size={SIZES.iconMd} color={COLORS.accent} />
           <Text style={styles.introText}>
-            Publica una nueva obra en la cartelera. Los campos marcados con * son obligatorios; la
-            fecha, la duración y el aforo se asignan con los valores de la temporada actual.
+            Publica una nueva obra en la cartelera. Los campos con * son obligatorios. La función se
+            programa para el {date} a las 20:00, hora de Bogotá.
           </Text>
         </View>
 
