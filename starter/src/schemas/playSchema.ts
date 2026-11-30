@@ -39,6 +39,7 @@ function numericInput(required: string) {
     .string()
     .trim()
     .min(1, required)
+    .max(32, 'El número es demasiado largo.')
     .pipe(z.string().regex(/^-?\d+(?:\.\d+)?$/, 'Ingresa un número válido.'))
     .transform(Number);
 }
@@ -81,7 +82,12 @@ const playFields = {
     .string()
     .trim()
     .max(2048, 'La URL no puede superar 2048 caracteres.')
-    .pipe(z.url({ protocol: /^https?$/, error: 'Ingresa una URL HTTP o HTTPS para el afiche.' })),
+    .pipe(
+      z.url({
+        protocol: __DEV__ ? /^https?$/ : /^https$/,
+        error: 'Ingresa una URL HTTPS para el afiche.',
+      }),
+    ),
 
   synopsis: z
     .string()
@@ -106,7 +112,7 @@ function validateCapacity(data: Pick<Item, 'hall' | 'availableSeats'>, ctx: z.Re
 }
 
 export const playSchema = z
-  .object({
+  .strictObject({
     ...playFields,
     price: numericInput('El precio es obligatorio.').pipe(priceSchema),
     availableSeats: numericInput('El aforo es obligatorio.').pipe(seatsSchema),
@@ -123,6 +129,14 @@ function storedNumber(schema: z.ZodNumber) {
 export const storedPlaySchema = z
   .object({
     ...playFields,
+    // Una obra histórica puede tener un afiche HTTP. Conserva la ficha con una imagen segura.
+    imageUri: z.preprocess(
+      (value) =>
+        !__DEV__ && typeof value === 'string' && /^http:\/\//i.test(value.trim())
+          ? DEFAULT_PLAY_IMAGE
+          : value,
+      playFields.imageUri,
+    ),
     id: z.union([z.string().trim().min(1), z.number().int()]).transform(String),
     price: storedNumber(priceSchema),
     availableSeats: storedNumber(seatsSchema),
