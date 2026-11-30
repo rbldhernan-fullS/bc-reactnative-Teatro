@@ -54,10 +54,11 @@ function createUrlSchema(variable: string, devFallback: string) {
     .transform((value) => (value.length > 0 ? value : devFallback))
     .pipe(
       z
-        .string()
-        .url(`${variable} debe ser una URL absoluta, por ejemplo https://api.ejemplo.com.`)
-        .refine((value) => __DEV__ || value.startsWith('https://'), {
-          message: `${variable} debe usar https:// fuera de desarrollo.`,
+        .url({
+          protocol: __DEV__ ? /^https?$/ : /^https$/,
+          error: __DEV__
+            ? `${variable} debe ser una URL HTTP o HTTPS.`
+            : `${variable} debe usar HTTPS.`,
         })
         .transform((value) => value.replace(/\/+$/, '')),
     );
