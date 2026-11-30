@@ -44,7 +44,7 @@ export const registerSchema = z
       .toLowerCase()
       .pipe(z.email('Ingresa un correo electrónico válido.')),
     password: passwordField,
-    confirmPassword: z.string(),
+    confirmPassword: z.string().max(100, 'La confirmación es demasiado larga.'),
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: 'Las contraseñas no coinciden.',
