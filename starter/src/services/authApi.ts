@@ -4,16 +4,13 @@ import { ApiError, createHttpClient, toApiError } from './http';
 // ===== SEMANA 05 · FIN =====
 
 // ===== SEMANA 08 · INICIO =====
+import { profileSchema, sessionSchema, tokensSchema } from './authResponse';
 import type { AuthSession, AuthTokens, AuthUser, LoginCredentials, RegisterData } from '../types';
 import { getAccessToken, getRefreshToken, saveTokens } from './tokenService';
 
 const AUTH_TIMEOUT_MS = 15_000;
 
 const REGISTER_DELAY_MS = 700;
-
-interface AuthErrorBody {
-  message?: string;
-}
 
 type TokenRefreshListener = (tokens: AuthTokens) => void;
 
@@ -50,11 +47,11 @@ async function renewSession(version: number): Promise<AuthTokens> {
 
   let data: AuthTokens;
   try {
-    const response = await publicAuthClient.post<AuthTokens>('/auth/refresh', {
+    const response = await publicAuthClient.post<unknown>('/auth/refresh', {
       refreshToken,
       expiresInMins: 30,
     });
-    data = response.data;
+    data = tokensSchema.parse(response.data);
   } catch (error) {
     // El proveedor también responde 400 ante un token de renovación inválido.
     if (toApiError(error).status === 400) {
@@ -105,13 +102,13 @@ const authClient = createHttpClient({
 });
 
 export async function login(credentials: LoginCredentials): Promise<AuthSession> {
-  const { data } = await publicAuthClient.post<AuthSession>('/auth/login', {
+  const { data } = await publicAuthClient.post<unknown>('/auth/login', {
     username: credentials.username,
     password: credentials.password,
     expiresInMins: 30,
   });
 
-  return data;
+  return sessionSchema.parse(data);
 }
 
 export async function register(payload: RegisterData): Promise<AuthUser> {
@@ -129,8 +126,8 @@ export async function register(payload: RegisterData): Promise<AuthUser> {
 }
 
 export async function getProfile(): Promise<AuthUser> {
-  const { data } = await authClient.get<AuthUser>('/auth/me');
-  return data;
+  const { data } = await authClient.get<unknown>('/auth/me');
+  return profileSchema.parse(data);
 }
 
 export function extractAuthUser(session: AuthSession): AuthUser {
@@ -161,18 +158,9 @@ export function getAuthErrorMessage(error: unknown): string {
   }
 
   if (apiError.status !== null) {
-    const body = apiError.details as AuthErrorBody | undefined;
-    const serverMessage = body?.message;
-
-    return serverMessage
-      ? `No se pudo completar la operación: ${serverMessage}`
-      : `El servicio de autenticación respondió con un error ${apiError.status}.`;
+    return 'El servicio de autenticación no pudo completar la operación.';
   }
 
-  if (apiError.message.length > 0) {
-    return apiError.message;
-  }
-
-  return 'Ocurrió un error inesperado al autenticarte.';
+  return 'No pudimos verificar la respuesta de autenticación.';
 }
 // ===== SEMANA 08 · FIN =====

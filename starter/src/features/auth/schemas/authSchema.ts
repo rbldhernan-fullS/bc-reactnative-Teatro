@@ -15,13 +15,13 @@ const passwordField = z
   .min(6, 'La contraseña debe tener al menos 6 caracteres.')
   .max(128, 'La contraseña no puede superar 128 caracteres.');
 
-export const loginSchema = z.object({
-  username: usernameField,
-  password: passwordField,
+export const loginSchema = z.strictObject({
+  username: z.string().trim().min(1, 'Ingresa tus credenciales.').max(50),
+  password: z.string().min(1, 'Ingresa tus credenciales.').max(128),
 });
 
 export const registerSchema = z
-  .object({
+  .strictObject({
     firstName: z
       .string()
       .trim()
@@ -40,7 +40,7 @@ export const registerSchema = z
       .max(254, 'El correo no puede superar 254 caracteres.')
       .toLowerCase(),
     password: passwordField,
-    confirmPassword: z.string(),
+    confirmPassword: z.string().max(128, 'La confirmación es demasiado larga.'),
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: 'Las contraseñas no coinciden.',
