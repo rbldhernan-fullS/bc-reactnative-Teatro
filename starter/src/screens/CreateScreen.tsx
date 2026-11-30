@@ -19,6 +19,7 @@ import { Ionicons } from '@expo/vector-icons';
 // ===== SEMANA 03 · FIN =====
 
 // ===== SEMANA 05 · INICIO =====
+import { DEFAULT_PLAY_IMAGE } from '../services/theatreApi';
 import { nextShowDate } from '../utils/nextShowDate';
 import { useCreatePlay } from '../hooks/usePlays';
 import { getApiErrorMessage } from '../services/api';
@@ -40,9 +41,6 @@ const GENRES: readonly TheatreGenre[] = [
 ];
 
 const HALLS: readonly TheatreHall[] = ['Sala Principal', 'Sala de Cámara', 'Teatro Experimental'];
-
-const DEFAULT_IMAGE =
-  'https://images.unsplash.com/photo-1503095396549-807759245b35?w=800&auto=format&fit=crop&q=80';
 
 interface FormState {
   name: string;
@@ -110,7 +108,7 @@ export function CreateScreen(): React.JSX.Element {
     const payload: CreatePlayPayload = {
       name: form.name.trim(),
       subtitle: form.subtitle.trim(),
-      imageUri: DEFAULT_IMAGE,
+      imageUri: DEFAULT_PLAY_IMAGE,
       genre: form.genre,
       date,
       time: '20:00',
