@@ -9,16 +9,21 @@ interface PlayDto extends Omit<Item, 'id'> {
   id: number | string;
 }
 
+function posterUrl(value: string): string {
+  try {
+    const url = new URL(value);
+    if (url.protocol === 'https:' || (__DEV__ && url.protocol === 'http:')) return url.href;
+  } catch {
+    // Una URL dañada conserva la ficha con el afiche predeterminado.
+  }
+  return DEFAULT_PLAY_IMAGE;
+}
+
 function normalizePlay(dto: PlayDto): Item {
   return {
     ...dto,
     id: String(dto.id),
-    imageUri:
-      typeof dto.imageUri === 'string' &&
-      URL.canParse(dto.imageUri) &&
-      (dto.imageUri.startsWith('https://') || (__DEV__ && dto.imageUri.startsWith('http://')))
-        ? dto.imageUri
-        : DEFAULT_PLAY_IMAGE,
+    imageUri: posterUrl(dto.imageUri),
     price: Number(dto.price),
     availableSeats: Number(dto.availableSeats),
     rating: Number(dto.rating),

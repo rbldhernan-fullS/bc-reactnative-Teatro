@@ -2,9 +2,9 @@
 import React from 'react';
 import { View, Text, Image, Pressable, StyleSheet } from 'react-native';
 // ===== SEMANA 01 · FIN =====
-// ===== SEMANA 03 · INICIO =====
+// ===== SEMANA 04 · INICIO =====
 import { Ionicons } from '@expo/vector-icons';
-// ===== SEMANA 03 · FIN =====
+// ===== SEMANA 04 · FIN =====
 // ===== SEMANA 02 · INICIO =====
 import type { Item } from '../types';
 import { COLORS, TYPOGRAPHY, SPACING, RADIUS, SIZES } from '../theme';
