@@ -2,10 +2,10 @@
 import React from 'react';
 import { View, Text, Image, StyleSheet } from 'react-native';
 // ===== SEMANA 01 · FIN =====
-// ===== SEMANA 03 · INICIO =====
+// ===== SEMANA 04 · INICIO =====
 import { SaveButton } from './SaveButton';
 import { PressableCard } from './PressableCard';
-// ===== SEMANA 03 · FIN =====
+// ===== SEMANA 04 · FIN =====
 // ===== SEMANA 02 · INICIO =====
 import type { Item } from '../types';
 import { COLORS, TYPOGRAPHY, SPACING, RADIUS, SIZES } from '../theme';
@@ -15,16 +15,21 @@ import { COLORS, TYPOGRAPHY, SPACING, RADIUS, SIZES } from '../theme';
 interface ItemCardProps {
   item: Item;
   onPress: (item: Item) => void;
+  // ===== SEMANA 04 · INICIO =====
   saved: boolean;
   onToggleSave: (id: string) => void;
+  // ===== SEMANA 04 · FIN =====
 }
 
 export const ItemCard = React.memo(function ItemCard({
   item,
   onPress,
+  // ===== SEMANA 04 · INICIO =====
   saved,
   onToggleSave,
+  // ===== SEMANA 04 · FIN =====
 }: ItemCardProps): React.JSX.Element {
+  // ===== SEMANA 04 · INICIO =====
   return (
     <PressableCard
       layoutStyle={styles.cardLayout}
@@ -41,6 +46,7 @@ export const ItemCard = React.memo(function ItemCard({
         />
       }
     >
+      {/* ===== SEMANA 04 · FIN ===== */}
       {/* ===== SEMANA 02 · INICIO ===== */}
       <View style={styles.imageWrapper}>
         <Image source={{ uri: item.imageUri }} style={styles.cardImage} resizeMode="cover" />
@@ -91,12 +97,16 @@ export const ItemCard = React.memo(function ItemCard({
           </View>
         </View>
       </View>
+      {/* ===== SEMANA 04 · INICIO ===== */}
     </PressableCard>
   );
+  // ===== SEMANA 04 · FIN =====
 });
 
 const styles = StyleSheet.create({
+  // ===== SEMANA 04 · INICIO =====
   cardLayout: { marginHorizontal: SPACING.base, marginVertical: SPACING.xs },
+  // ===== SEMANA 04 · FIN =====
   card: {
     backgroundColor: COLORS.surface,
     borderRadius: RADIUS.lg,
@@ -151,7 +161,9 @@ const styles = StyleSheet.create({
     fontWeight: TYPOGRAPHY.weight.bold,
     color: COLORS.accent,
   },
+  // ===== SEMANA 04 · INICIO =====
   saveOverlay: { position: 'absolute', right: SPACING.sm, top: SIZES.cardImageHeight - 48 },
+  // ===== SEMANA 04 · FIN =====
   cardBody: {
     padding: SPACING.base,
     gap: SPACING.xs,
