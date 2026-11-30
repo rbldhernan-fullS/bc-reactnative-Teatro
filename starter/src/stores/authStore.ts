@@ -26,6 +26,7 @@ import { clearTokens, getAccessToken, getRefreshToken, saveTokens } from '../ser
 import { useSeatBookingStore } from './seatBookingStore';
 import { selectSavedAccount } from './savedStore';
 import { logger } from '../utils/logger';
+import { profileSchema } from '../services/authResponse';
 import type { AuthUser, LoginCredentials, RegisterData } from '../types';
 
 export interface AuthState {
@@ -60,14 +61,7 @@ type PersistedAuthState = Pick<AuthState, 'user' | 'isAuthenticated'>;
 
 const cachedProfile = z.object({
   isAuthenticated: z.literal(true),
-  user: z.object({
-    id: z.number(),
-    username: z.string(),
-    email: z.string(),
-    firstName: z.string(),
-    lastName: z.string(),
-    image: z.string().optional(),
-  }),
+  user: profileSchema,
 });
 
 export const useAuthStore = create<AuthState>()(
