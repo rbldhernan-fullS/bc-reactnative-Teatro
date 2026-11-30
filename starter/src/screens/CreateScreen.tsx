@@ -17,7 +17,7 @@ import { useCreatePlay } from '../hooks/usePlays';
 // ===== SEMANA 08 · FIN =====
 // ===== SEMANA 06 · INICIO =====
 import {
-  EMPTY_PLAY_FORM,
+  createPlayDefaults,
   playSchema,
   toCreatePlayPayload,
   type PlayFormInput,
@@ -44,7 +44,7 @@ export function CreateScreen(): React.JSX.Element {
     formState: { errors, isSubmitting },
   } = useForm<PlayFormInput, unknown, PlayFormValues>({
     resolver: zodResolver(playSchema),
-    defaultValues: EMPTY_PLAY_FORM,
+    defaultValues: createPlayDefaults(),
     mode: 'onBlur',
   });
   // ===== SEMANA 06 · FIN =====
