@@ -269,3 +269,5 @@ Rutas desde `starter/`.
 Desde `starter`, `pnpm api` escucha en `127.0.0.1:3001`. Usa `pnpm api:lan` en una red de confianza cuando necesites acceder desde otro equipo y define `EXPO_PUBLIC_API_URL=http://IP-DEL-EQUIPO:3001` en el cliente de desarrollo. La exportación requiere una URL HTTPS. `EXPO_PUBLIC_*` es visible en el cliente.
 
 `json-server` usa datos ficticios y admite escrituras en la instancia local. En las ramas con socios, DummyJSON controla la sesión de la interfaz. El servidor de cartelera carece de autenticación y autorización propias. Usa una base de pruebas para crear, editar o borrar y mantén la API en loopback durante QA local.
+
+La fecha inicial de una obra nueva es el día siguiente en Bogotá, calculado al abrir el formulario. La edición conserva la fecha guardada.

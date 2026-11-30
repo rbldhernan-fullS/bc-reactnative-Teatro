@@ -7,13 +7,15 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 // ===== SEMANA 03 · INICIO =====
 import { NavigationContainer } from '@react-navigation/native';
 // ===== SEMANA 03 · FIN =====
+// ===== SEMANA 05 · INICIO =====
+import { linking } from './src/navigation/linking';
+// ===== SEMANA 05 · FIN =====
 // ===== SEMANA 01 · INICIO =====
 import { StatusBar } from 'expo-status-bar';
 // ===== SEMANA 01 · FIN =====
 // ===== SEMANA 03 · INICIO =====
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { blurOnWebNavigation } from './src/navigation/useWebFocusFix';
-import { linking } from './src/navigation/linking';
 import { RootNavigator } from './src/navigation/RootNavigator';
 // ===== SEMANA 03 · FIN =====
 

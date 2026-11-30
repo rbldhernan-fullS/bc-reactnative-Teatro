@@ -5,24 +5,28 @@ import { View, Text, Image, Pressable, StyleSheet } from 'react-native';
 // ===== SEMANA 03 · INICIO =====
 import { Ionicons } from '@expo/vector-icons';
 // ===== SEMANA 03 · FIN =====
-// ===== SEMANA 04 · INICIO =====
+// ===== SEMANA 02 · INICIO =====
 import type { Item } from '../types';
 import { COLORS, TYPOGRAPHY, SPACING, RADIUS, SIZES } from '../theme';
-// ===== SEMANA 04 · FIN =====
+// ===== SEMANA 02 · FIN =====
 
 // ===== SEMANA 01 · INICIO =====
 interface ItemCardProps {
   item: Item;
   onPress: (item: Item) => void;
+  // ===== SEMANA 04 · INICIO =====
   saved: boolean;
   onToggleSave: (item: Item) => void;
+  // ===== SEMANA 04 · FIN =====
 }
 
 export const ItemCard = React.memo(function ItemCard({
   item,
   onPress,
+  // ===== SEMANA 04 · INICIO =====
   saved,
   onToggleSave,
+  // ===== SEMANA 04 · FIN =====
 }: ItemCardProps): React.JSX.Element {
   // ===== SEMANA 04 · INICIO =====
   function handleSavePress(): void {
