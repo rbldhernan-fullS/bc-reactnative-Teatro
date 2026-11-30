@@ -10,7 +10,12 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { NavigationContainer } from '@react-navigation/native';
 // ===== SEMANA 03 · FIN =====
 // ===== SEMANA 05 · INICIO =====
-import { linking, navigationRef } from './src/navigation/linking';
+import {
+  linking,
+  // ===== SEMANA 08 · INICIO =====
+  navigationRef,
+  // ===== SEMANA 08 · FIN =====
+} from './src/navigation/linking';
 // ===== SEMANA 05 · FIN =====
 // ===== SEMANA 01 · INICIO =====
 import { StatusBar } from 'expo-status-bar';
