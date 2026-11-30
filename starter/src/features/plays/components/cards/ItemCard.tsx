@@ -2,15 +2,17 @@
 import React from 'react';
 import { View, Text, Image, StyleSheet } from 'react-native';
 // ===== SEMANA 01 · FIN =====
-// ===== SEMANA 04 · INICIO =====
+// ===== SEMANA 02 · INICIO =====
 import type { Item } from '../../../../types';
 import { COLORS, TYPOGRAPHY, SPACING, RADIUS, SIZES } from '../../../../theme';
-// ===== SEMANA 04 · FIN =====
+// ===== SEMANA 02 · FIN =====
 
 // ===== SEMANA 01 · INICIO =====
 interface ItemCardProps {
   item: Item;
+  // ===== SEMANA 07 · INICIO =====
   compact?: boolean;
+  // ===== SEMANA 07 · FIN =====
 }
 
 /**
@@ -21,7 +23,9 @@ interface ItemCardProps {
  */
 export const ItemCard = React.memo(function ItemCard({
   item,
+  // ===== SEMANA 07 · INICIO =====
   compact = false,
+  // ===== SEMANA 07 · FIN =====
 }: ItemCardProps): React.JSX.Element {
   return (
     <View style={styles.card}>

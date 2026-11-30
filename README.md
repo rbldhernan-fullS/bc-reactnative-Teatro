@@ -281,3 +281,5 @@ Desde `starter`, `pnpm api` escucha en `127.0.0.1:3001`. Usa `pnpm api:lan` en u
 ## Evidencia de notificaciones
 
 La exportación web usa un adaptador de demostración. Para la rúbrica nativa, registra el modelo del dispositivo, sistema operativo, SHA, pasos, token enmascarado y evidencia de la recepción de un push. La aceptación académica de la equivalencia web corresponde al instructor.
+
+La fecha inicial de una obra nueva es el día siguiente en Bogotá, calculado al abrir el formulario. La edición conserva la fecha guardada.

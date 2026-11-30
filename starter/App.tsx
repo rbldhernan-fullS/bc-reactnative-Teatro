@@ -20,11 +20,13 @@ import { flushPendingNotificationNavigation, navigationRef } from './src/navigat
 // ===== SEMANA 03 · INICIO =====
 import { RootNavigator } from './src/navigation/RootNavigator';
 // ===== SEMANA 03 · FIN =====
-// ===== SEMANA 12 · INICIO =====
+// ===== SEMANA 05 · INICIO =====
 import { linking } from './src/navigation/linking';
+// ===== SEMANA 05 · FIN =====
+// ===== SEMANA 12 · INICIO =====
+import { parseNotificationPayload } from './src/services/notifications';
 // ===== SEMANA 12 · FIN =====
 // ===== SEMANA 08 · INICIO =====
-import { parseNotificationPayload } from './src/services/notifications';
 import { selectAuthenticatedOwner, useAuthStore } from './src/stores/authStore';
 import { COLORS, SPACING, TYPOGRAPHY } from './src/theme';
 // ===== SEMANA 08 · FIN =====

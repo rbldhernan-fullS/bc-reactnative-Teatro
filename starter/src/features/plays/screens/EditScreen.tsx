@@ -22,7 +22,7 @@ import { logger } from '../../../utils/logger';
 // ===== SEMANA 06 · INICIO =====
 import { usePlayById, useUpdatePlay } from '../hooks/usePlays';
 import {
-  EMPTY_PLAY_FORM,
+  createPlayDefaults,
   playSchema,
   toPlayFormInput,
   toUpdatePlayPayload,
@@ -54,7 +54,7 @@ export function EditScreen(): React.JSX.Element {
     formState: { errors, isSubmitting },
   } = useForm<PlayFormInput, unknown, PlayFormValues>({
     resolver: zodResolver(playSchema),
-    defaultValues: EMPTY_PLAY_FORM,
+    defaultValues: createPlayDefaults(),
     mode: 'onBlur',
   });
 
