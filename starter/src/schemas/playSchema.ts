@@ -1,3 +1,6 @@
+// ===== SEMANA 05 · INICIO =====
+import { nextShowDate } from '../utils/nextShowDate';
+// ===== SEMANA 05 · FIN =====
 // ===== SEMANA 06 · INICIO =====
 import { z } from 'zod';
 import { THEATRE_GENRES, THEATRE_HALLS } from '../types';
@@ -131,20 +134,22 @@ export type PlayFormInput = z.input<typeof playSchema>;
 
 export type PlayFormValues = z.infer<typeof playSchema>;
 
-export const EMPTY_PLAY_FORM: PlayFormInput = {
-  name: '',
-  subtitle: '',
-  genre: 'Drama',
-  hall: 'Sala Principal',
-  date: '2027-03-06',
-  time: '20:00',
-  price: '',
-  duration: '120 min',
-  availableSeats: '40',
-  rating: '4.5',
-  imageUri: DEFAULT_PLAY_IMAGE,
-  synopsis: '',
-};
+export function createPlayDefaults(now = new Date()): PlayFormInput {
+  return {
+    name: '',
+    subtitle: '',
+    genre: 'Drama',
+    hall: 'Sala Principal',
+    date: nextShowDate(now),
+    time: '20:00',
+    price: '',
+    duration: '120 min',
+    availableSeats: '40',
+    rating: '4.5',
+    imageUri: DEFAULT_PLAY_IMAGE,
+    synopsis: '',
+  };
+}
 
 export function toPlayFormInput(play: Item): PlayFormInput {
   return {

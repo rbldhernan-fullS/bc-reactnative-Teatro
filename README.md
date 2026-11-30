@@ -282,3 +282,5 @@ Desde `starter`, `pnpm api` escucha en `127.0.0.1:3001`. Usa `pnpm api:lan` en u
 ## Galería, cámara y simulación
 
 La galería web comprueba formato, tamaño y decodificación. El afiche se mantiene en memoria y se transfiere al publicar el borrador. La evidencia web cubre permisos del navegador y carga de archivos. La cámara física se comprueba en un dispositivo. La selección de butacas es una simulación local.
+
+La fecha inicial de una obra nueva es el día siguiente en Bogotá, calculado al abrir el formulario. La edición conserva la fecha guardada.
