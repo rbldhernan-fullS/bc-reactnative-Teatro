@@ -263,3 +263,5 @@ Desde `starter`, `pnpm api` escucha en `127.0.0.1:3001`. Usa `pnpm api:lan` en u
 ## Simulación de butacas
 
 La confirmación es una simulación local para ensayar selección, gestos e importe. Las plazas confirmadas se mantienen en memoria durante la sesión. Los gestos nativos usan Gesture Handler y la web usa su implementación con puntero.
+
+La fecha inicial de una obra nueva es el día siguiente en Bogotá, calculado al abrir el formulario. La edición conserva la fecha guardada.
