@@ -4,6 +4,7 @@ import type { InternalAxiosRequestConfig } from 'axios';
 // ===== SEMANA 05 · FIN =====
 
 // ===== SEMANA 08 · INICIO =====
+import { tokensSchema } from './authResponse';
 import type { AuthTokens } from '../types';
 import { getAccessToken, getRefreshToken, saveTokens } from './tokenService';
 
@@ -53,11 +54,11 @@ async function performRefresh(origin: number): Promise<AuthTokens> {
 
   let tokens: AuthTokens;
   try {
-    const { data } = await authClient.post<AuthTokens>('/auth/refresh', {
+    const { data } = await authClient.post<unknown>('/auth/refresh', {
       refreshToken,
       expiresInMins: 30,
     });
-    tokens = data;
+    tokens = tokensSchema.parse(data);
   } catch (error) {
     if (axios.isAxiosError(error) && error.response?.status === 400) {
       throw new RejectedRenewal('Credencial de renovación rechazada.');
