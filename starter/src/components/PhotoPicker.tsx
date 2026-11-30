@@ -27,22 +27,16 @@ import { COLORS, RADIUS, SIZES, SPACING, TYPOGRAPHY } from '../theme';
 
 const MAX_POSTER_BYTES = 5 * 1024 * 1024;
 
-/**
- * El asset de la galería puede no traer `mimeType` ni `fileSize` en web, así
- * que solo se validan cuando existen. La URI siempre es obligatoria.
- */
 const posterAssetSchema = z.object({
   uri: z.string().min(1, 'La imagen no tiene una ruta válida.'),
-  mimeType: z
-    .string()
-    .refine((value) => value.startsWith('image/'), 'El archivo debe ser una imagen.')
-    .nullish(),
+  mimeType: z.enum(['image/jpeg', 'image/png', 'image/webp'], {
+    error: 'Elige una imagen JPG, PNG o WebP.',
+  }),
   fileSize: z
-    .number()
+    .number({ error: 'No se pudo comprobar el tamaño de la imagen.' })
     .int()
     .positive()
-    .max(MAX_POSTER_BYTES, 'La imagen no puede superar 5 MB.')
-    .nullish(),
+    .max(MAX_POSTER_BYTES, 'La imagen no puede superar 5 MB.'),
 });
 
 type PhotoPickerNavigationProp = NativeStackNavigationProp<HomeStackParamList>;
@@ -109,8 +103,8 @@ export function PhotoPicker({
 
       const parsedAsset = posterAssetSchema.safeParse({
         uri: asset.uri,
-        mimeType: asset.mimeType,
-        fileSize: asset.fileSize,
+        mimeType: asset.file?.type || asset.mimeType,
+        fileSize: asset.file?.size ?? asset.fileSize,
       });
 
       if (!parsedAsset.success || request.signal.aborted) {

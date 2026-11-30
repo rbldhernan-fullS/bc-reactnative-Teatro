@@ -3,23 +3,20 @@ import axios from 'axios';
 // ===== SEMANA 05 · FIN =====
 
 // ===== SEMANA 08 · INICIO =====
+import { profileSchema, sessionSchema } from './authResponse';
 import type { AuthSession, AuthUser, LoginCredentials, RegisterData } from '../types';
 import { authClient } from './authClient';
 
 const REGISTER_DELAY_MS = 700;
 
-interface AuthErrorBody {
-  message?: string;
-}
-
 export async function login(credentials: LoginCredentials): Promise<AuthSession> {
-  const { data } = await authClient.post<AuthSession>('/auth/login', {
+  const { data } = await authClient.post<unknown>('/auth/login', {
     username: credentials.username,
     password: credentials.password,
     expiresInMins: 30,
   });
 
-  return data;
+  return sessionSchema.parse(data);
 }
 
 export async function register(payload: RegisterData): Promise<AuthUser> {
@@ -37,8 +34,8 @@ export async function register(payload: RegisterData): Promise<AuthUser> {
 }
 
 export async function getProfile(): Promise<AuthUser> {
-  const { data } = await authClient.get<AuthUser>('/auth/me');
-  return data;
+  const { data } = await authClient.get<unknown>('/auth/me');
+  return profileSchema.parse(data);
 }
 
 export function extractAuthUser(session: AuthSession): AuthUser {
@@ -53,7 +50,7 @@ export function extractAuthUser(session: AuthSession): AuthUser {
 }
 
 export function getAuthErrorMessage(error: unknown): string {
-  if (axios.isAxiosError<AuthErrorBody>(error)) {
+  if (axios.isAxiosError(error)) {
     if (!error.response) {
       return 'No pudimos conectar con el servicio de autenticación. Revisa tu conexión a internet.';
     }
@@ -62,17 +59,9 @@ export function getAuthErrorMessage(error: unknown): string {
       return 'Usuario o contraseña incorrectos. Verifica tus datos e intenta de nuevo.';
     }
 
-    const serverMessage = error.response.data?.message;
-
-    return serverMessage
-      ? `No se pudo completar la operación: ${serverMessage}`
-      : `El servicio de autenticación respondió con un error ${error.response.status}.`;
+    return 'El servicio de autenticación no pudo completar la operación.';
   }
 
-  if (error instanceof Error) {
-    return error.message;
-  }
-
-  return 'Ocurrió un error inesperado al autenticarte.';
+  return 'No pudimos verificar la respuesta de autenticación.';
 }
 // ===== SEMANA 08 · FIN =====
